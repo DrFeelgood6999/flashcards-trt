@@ -604,6 +604,7 @@ $('fimp').onchange = async () => {
     const d = JSON.parse(await f.text());
     if (d.app !== 'flashcards-trt' || typeof d.prog !== 'object') throw 0;
     let n = 0;
+    if (d.set && !Object.keys(S.prog).length) { S.set = {npd: d.set.npd ?? S.set.npd, fs: d.set.fs ?? S.set.fs, th: d.set.th ?? S.set.th}; applySet(); renderSet(); saveSet(); }
     for (const id in d.prog) { const v = d.prog[id], loc = S.prog[id]; if (v && typeof v.s === 'string' && (!loc || (v.t || 0) > (loc.t || 0))) { S.prog[id] = v; saveProg(id, v); n++; } }
     mergeStats(d.stats || {}); saveStats();
     $('bkmsg').textContent = n ? 'Cópia restaurada: ' + n + (n === 1 ? ' cartão atualizado.' : ' cartões atualizados.') : 'Este aparelho já estava em dia com essa cópia.';

@@ -161,7 +161,7 @@ input[type=search],input[type=number]{min-height:56px;border-radius:14px;border:
     <label>Aparência</label>
     <div class="seg" id="thseg"></div>
   </div>
-  <div class="field">
+  <div class="field" id="bkf">
     <label>Cópia do progresso</label>
     <div class="note">O progresso fica neste aparelho. Salve uma cópia para não perder ou para levar ao outro aparelho. Ao restaurar, vale a resposta mais recente de cada cartão.</div>
     <div class="row"><button class="btn" id="bexp">Salvar cópia</button><button class="btn" id="bimp">Restaurar cópia</button></div>
@@ -356,7 +356,7 @@ function renderHome() {
   if (!(S.stats[dayKey(t)] || {}).r) t -= DAY;
   while ((S.stats[dayKey(t)] || {}).r) { streak++; t -= DAY; }
   const td = (S.stats[dayKey(Date.now())] || {}).r || 0;
-  $('hstreak').textContent = (td ? 'Hoje você já respondeu ' + td + (td === 1 ? ' cartão' : ' cartões') + '. ' : '') + (streak ? 'Sequência: ' + streak + (streak === 1 ? ' dia' : ' dias') + ' seguidos.' : 'Comece sua sequência de dias hoje.');
+  $('hstreak').textContent = (td ? 'Hoje você já respondeu ' + td + (td === 1 ? ' cartão' : ' cartões') + '. ' : '') + (streak ? 'Sequência: ' + (streak === 1 ? '1 dia.' : streak + ' dias seguidos.') : 'Comece sua sequência de dias hoje.');
   const kn = counts(c => S.num.has(c.cid));
   $('numd').innerHTML = kn.tot ? '<button class="deck num" id="gonum"><span class="n">' + NUM + '</span><span class="c">Só prazos, porcentagens, anos e quantidades, com todas as matérias misturadas.</span><span class="c"><b>' + (kn.rev + kn.lrn) + '</b> para revisar · ' + kn.nw + ' novos · ' + kn.tot + ' no total</span><span class="bar"><i style="width:' + Math.round(kn.seen / kn.tot * 100) + '%"></i></span></button>' : '';
   if (kn.tot) $('gonum').onclick = () => startStudy({num: true});
@@ -733,6 +733,7 @@ async function boot() {
     if (S.view === 'home') renderHome();
   } catch (e) { clearTimeout(timer); $('hsync').textContent = 'Progresso salvo neste aparelho. A sincronização falhou agora; tento de novo quando você voltar à página.'; }
 }
+$('bkf').hidden = !LOCAL; // na versão do Claude o progresso já sincroniza
 if (LOCAL) {
   let ev = null;
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e; $('inst').hidden = false; });

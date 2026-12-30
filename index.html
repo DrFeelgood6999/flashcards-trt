@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flashcards TRT</title>
+<meta name="claude:search" content="App de flashcards para estudar para concursos de TRT, com repetição espaçada no estilo Anki. A pessoa vê a pergunta ou a lei com lacunas, mostra a resposta e marca Errei, Difícil, Bom ou Fácil, e o app agenda a próxima revisão. Visual claro de papel creme, texto grande em fonte serifada, botões grandes, modo escuro e tamanho de letra ajustável.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#F6F3EC" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1A1815" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+@font-face{font-family:'Source Serif 4';src:url(fonts/source-serif-4.woff2) format('woff2');font-weight:200 900;font-display:swap}
+@font-face{font-family:Inter;src:url(fonts/inter.woff2) format('woff2');font-weight:100 900;font-display:swap}
+:root{color-scheme:light dark;--fs:1;--bg:light-dark(#F6F3EC,#1A1815);--card:light-dark(#FFFDF8,#24211C);--line:light-dark(#E4DED2,#3A352D);--ink:light-dark(#1F1B16,#EFE9DD);--mut:light-dark(#6B645A,#A89F90);--acc:light-dark(#2F5D50,#86C2AE);--acc-ink:light-dark(#FFFFFF,#0F241D);--acc-soft:light-dark(#E3EDE9,#22332D);--red:light-dark(#A3402B,#F2A08C);--redl:light-dark(#C9573F,#B5614F);--amb:light-dark(#85601A,#E6BE6E);--ambl:light-dark(#B9892B,#9C7A35);--ok:light-dark(#0F8A73,#35A98E);--err:light-dark(#C9573F,#E8735A)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:calc(18px*var(--fs))/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.serif{font-family:'Source Serif 4',Georgia,serif}
+.wrap{max-width:760px;margin:0 auto;padding:20px 20px 40px;min-height:100vh;display:flex;flex-direction:column;gap:18px}
+.btn{min-height:56px;border-radius:18px;border:1.5px solid var(--line);background:var(--card);padding:10px 18px;font-weight:600;font-size:calc(18px*var(--fs))}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.ico{width:48px;height:48px;min-height:48px;padding:0;border-radius:24px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.mut{color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;align-items:center;gap:12px;min-height:48px}
+.top h1{margin:0;font-size:calc(34px*var(--fs));line-height:1.1;flex-grow:1}
+.top .t{flex-grow:1;font-weight:600;font-size:calc(18px*var(--fs));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.today{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:16px}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.nums div{display:flex;flex-direction:column}
+.nums b{font-family:'Source Serif 4',Georgia,serif;font-size:calc(36px*var(--fs));line-height:1.1;color:var(--acc)}
+.nums span{font-size:calc(16px*var(--fs));color:var(--mut)}
+.today .btn{min-height:68px;font-size:calc(22px*var(--fs))}
+.mat{display:flex;flex-direction:column;gap:10px}
+.mat header{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;margin-top:6px}
+.mat h2{margin:0;font-size:calc(24px*var(--fs))}
+.mat header button{min-height:44px;border:none;background:none;color:var(--acc);font-weight:600;padding:0 4px}
+.deck{width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.deck .n{font-weight:600;font-size:calc(19px*var(--fs));line-height:1.3}
+.deck .c{font-size:calc(16px*var(--fs));color:var(--mut)}
+.deck .c b{color:var(--acc)}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc)}
+.prio{font-size:calc(14px*var(--fs));font-weight:600;color:var(--acc);background:var(--acc-soft);border-radius:10px;padding:2px 8px;margin-left:6px;white-space:nowrap}
+.foot{display:flex;gap:10px;flex-wrap:wrap}
+.foot .btn{flex:1 1 140px}
+.deck.num{border:1.5px solid var(--acc);background:var(--acc-soft);padding:20px}
+.deck.num .n{font-family:'Source Serif 4',Georgia,serif;font-size:calc(25px*var(--fs));font-weight:700}
+.deck.num .bar{background:var(--card)}
+.tip-inst{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.tip-inst span{flex:1 1 200px}
+.note{font-size:calc(15px*var(--fs));color:var(--mut)}
+</style>
+<div id="home" class="wrap" hidden>
+  <div class="top"><h1 class="serif">Flashcards TRT</h1></div>
+  <div class="mut" id="hdate"></div>
+  <section class="today" aria-label="Hoje">
+    <div class="nums">
+      <div><b id="hrev">0</b><span>revisões</span></div>
+      <div><b id="hnew">0</b><span>novos</span></div>
+      <div><b id="hmin">0</b><span>minutos</span></div>
+    </div>
+    <button class="btn pri" id="goall">Estudar agora</button>
+    <div class="note" id="hstreak"></div>
+  </section>
+  <div class="tip-inst" id="inst" hidden><span>Instale o app para abrir em tela cheia e usar sem internet.</span><button class="btn pri" id="instb">Instalar</button></div>
+  <div id="numd"></div>
+  <div id="decks"></div>
+  <div class="foot">
+    <button class="btn" id="gostats">Acertos e erros</button>
+    <button class="btn" id="gosearch">Buscar cartão</button>
+    <button class="btn" id="goset">Ajustes</button>
+  </div>
+  <div class="note" id="hsync"></div>
+</div>
+
+<style>
+.prog{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--acc);transition:width .2s}
+.cardv{flex-grow:1;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px 26px;display:flex;flex-direction:column;gap:22px;min-height:calc(48vh)}
+.kind{font-size:calc(15px*var(--fs));font-weight:600;color:var(--mut)}
+.qt{margin:0;font-family:'Source Serif 4',Georgia,serif;font-size:calc(30px*var(--fs));line-height:1.38;white-space:pre-line;overflow-wrap:break-word}
+.qt.long{font-size:calc(26px*var(--fs))}
+.qt b{font-weight:700}
+.hl{color:var(--acc);font-weight:600;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
+.gap{display:inline-block;min-width:3.2em;border-bottom:2.5px solid var(--acc);color:var(--acc);text-align:center;font-weight:600}
+.ans{border-top:1px solid var(--line);padding-top:20px;font-family:'Source Serif 4',Georgia,serif;font-size:calc(26px*var(--fs));line-height:1.42;white-space:pre-line;overflow-wrap:break-word}
+.ans b{color:var(--acc)}
+.xtra{font-size:calc(19px*var(--fs));color:var(--mut);white-space:pre-line}
+.src{margin-top:auto;border-top:1px solid var(--line);padding-top:14px;font-size:calc(17px*var(--fs));color:var(--mut)}
+.grid4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:700px){.grid4{grid-template-columns:repeat(4,minmax(0,1fr))}.qt{font-size:calc(34px*var(--fs))}.qt.long{font-size:calc(29px*var(--fs))}}
+.rate{min-height:76px;border-radius:18px;border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:calc(21px*var(--fs));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px}
+.rate span{font-size:calc(15px*var(--fs));font-weight:500;color:var(--mut)}
+.r1{border-color:var(--redl);color:var(--red)}
+.r2{border-color:var(--ambl);color:var(--amb)}
+.r3{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.r3 span{color:var(--acc-ink);opacity:.85}
+.r4{border-color:var(--acc);color:var(--acc)}
+.show{min-height:80px;font-size:calc(22px*var(--fs));flex:1 1 0}
+.acts{display:flex;gap:12px}
+.skip{min-height:80px;flex:0 1 auto;padding:10px 24px;font-size:calc(20px*var(--fs));color:var(--mut)}
+.skip.low{min-height:56px;align-self:center;font-size:calc(18px*var(--fs))}
+.done .btn{min-width:min(100%,280px)}
+.done{text-align:center;display:flex;flex-direction:column;gap:16px;align-items:center;padding:40px 10px}
+.done h2{margin:0;font-size:calc(32px*var(--fs))}
+</style>
+<div id="study" class="wrap" hidden>
+  <div class="top">
+    <button class="btn ico" id="sback" aria-label="Voltar"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="t" id="stitle"></div>
+    <button class="btn ico" id="sundo" aria-label="Desfazer última resposta" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg></button>
+    <div class="mut" id="scount"></div>
+  </div>
+  <div class="prog"><i id="sbar" style="width:0"></i></div>
+  <div id="sbody" style="display:flex;flex-direction:column;gap:18px;flex-grow:1"></div>
+</div>
+
+<style>
+.field{display:flex;flex-direction:column;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.field label{font-weight:600}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{min-height:52px;min-width:64px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);font-weight:600;padding:0 14px}
+.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+input[type=search],input[type=number]{min-height:56px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);padding:0 16px;font-size:max(16px,calc(18px*var(--fs)));width:100%}
+.res{display:flex;flex-direction:column;gap:10px}
+.res details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.res summary{cursor:pointer;font-family:'Source Serif 4',Georgia,serif;font-size:calc(20px*var(--fs));line-height:1.4;min-height:44px}
+.res .d{font-size:calc(14px*var(--fs));color:var(--mut);margin-top:4px}
+.res .b{margin-top:10px;white-space:pre-line;font-size:calc(18px*var(--fs))}
+.sample{font-family:'Source Serif 4',Georgia,serif;font-size:calc(30px*var(--fs));line-height:1.38}
+</style>
+<div id="settings" class="wrap" hidden>
+  <div class="top">
+    <button class="btn ico" data-home aria-label="Voltar"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="t">Ajustes</div>
+  </div>
+  <div class="field">
+    <label>Tamanho da letra</label>
+    <div class="seg" id="fsseg"></div>
+    <div class="sample">A posse ocorrerá em 30 dias.</div>
+  </div>
+  <div class="field">
+    <label for="npd">Cartões novos por dia</label>
+    <input type="number" id="npd" min="0" max="200" step="5" inputmode="numeric">
+    <div class="note">Revisões vencidas aparecem sempre, sem limite.</div>
+  </div>
+  <div class="field">
+    <label>Aparência</label>
+    <div class="seg" id="thseg"></div>
+  </div>
+  <div class="field">
+    <label>Cópia do progresso</label>
+    <div class="note">O progresso fica neste aparelho. Salve uma cópia para não perder ou para levar ao outro aparelho. Ao restaurar, vale a resposta mais recente de cada cartão.</div>
+    <div class="row"><button class="btn" id="bexp">Salvar cópia</button><button class="btn" id="bimp">Restaurar cópia</button></div>
+    <input type="file" id="fimp" accept=".json,application/json,text/plain" hidden>
+    <div class="note" id="bkmsg" role="status"></div>
+  </div>
+</div>
+
+<style>
+.hero{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:flex-end}
+.hero .big{font-family:'Source Serif 4',Georgia,serif;font-size:calc(60px*var(--fs));line-height:1;font-weight:600}
+.hero .lab{color:var(--mut);font-size:calc(17px*var(--fs))}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:16px}
+.panel h2{margin:0;font-size:calc(23px*var(--fs))}
+.leg{display:flex;gap:18px;flex-wrap:wrap;font-size:calc(16px*var(--fs));color:var(--mut)}
+.leg i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:7px;vertical-align:-1px}
+.cw{position:relative}
+.cw svg{display:block;width:100%;overflow:visible;touch-action:pan-y}
+.cw text{fill:var(--mut);font-family:Inter,system-ui,sans-serif}
+.cw .hit{fill:transparent;cursor:pointer;outline:none}
+.cw .hit.on{fill:var(--ink);fill-opacity:.06}
+.tt{position:absolute;top:0;left:0;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:calc(15px*var(--fs));line-height:1.45;box-shadow:0 6px 20px rgb(0 0 0/.14);white-space:nowrap;z-index:2}
+.tt b{display:block}
+.tw{overflow-x:auto}
+.tw table{border-collapse:collapse;width:100%;font-size:calc(16px*var(--fs));font-variant-numeric:tabular-nums}
+.tw th,.tw td{text-align:right;padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tw th:first-child,.tw td:first-child{text-align:left}
+.tw th{color:var(--mut);font-weight:600}
+.lk{align-self:flex-start;min-height:44px;border:none;background:none;color:var(--acc);font-weight:600;padding:0}
+.ml{display:flex;flex-direction:column;gap:18px}
+.ml .h{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.ml .h b{font-size:calc(20px*var(--fs));flex:none}.ml .h span{overflow-wrap:anywhere}
+.ml .sb{display:flex;gap:2px;height:12px;margin:7px 0 5px}
+.ml .sb i{display:block;min-width:3px}
+.ml .sb i:first-child{border-radius:4px 0 0 4px}.ml .sb i:last-child{border-radius:0 4px 4px 0}.ml .sb i:only-child{border-radius:4px}
+.ml .s{font-size:calc(15px*var(--fs));color:var(--mut)}
+</style>
+<div id="stats" class="wrap" hidden>
+  <div class="top">
+    <button class="btn ico" data-home aria-label="Voltar"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="t">Acertos e erros</div>
+  </div>
+  <div class="seg" id="pseg" role="group" aria-label="Período"></div>
+  <div id="stbody" style="display:flex;flex-direction:column;gap:18px"></div>
+</div>
+
+<div id="search" class="wrap" hidden>
+  <div class="top">
+    <button class="btn ico" data-home aria-label="Voltar"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="t">Buscar cartão</div>
+  </div>
+  <input type="search" id="q" placeholder="Ex.: posse, intervalo, art. 71" aria-label="Buscar">
+  <div class="note" id="qn"></div>
+  <div class="res" id="qres"></div>
+</div>
+
+<div id="loading" class="wrap"><div class="top"><h1 class="serif">Flashcards TRT</h1></div><div class="mut" id="lmsg">Carregando cartões…</div></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtText = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+const MIN = 60000, DAY = 86400000;
+const S = {cards: [], byId: {}, prog: {}, set: {npd: 20, fs: 1, th: ''}, stats: {}, view: 'home', scope: null, cur: null, shown: false, undo: null, sess: 0, sessTotal: 0, touched: new Set(), num: new Set(), skip: {k: '', ids: []}, per: 7, tab: false};
+const NUM = 'Prazos e números', LOCAL = !window.claude;
+const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+const deckKey = c => hash(c.m + '|' + c.d).toString(36);
+let db = null, uid = null;
+
+// ---------- dias (virada às 4h) ----------
+const dayStart = t => { const d = new Date(t - 4 * 3600000); d.setHours(4, 0, 0, 0); return d.getTime(); };
+const dayKey = t => { const d = new Date(t - 4 * 3600000); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const endToday = () => dayStart(Date.now()) + DAY;
+
+// ---------- cartões ----------
+function expand(note) {
+  if (note.t === 'c') {
+    const ns = [...new Set([...note.q.matchAll(/\{\{c(\d+)::/g)].map(m => +m[1]))].sort((a, b) => a - b);
+    return ns.map(n => ({...note, cid: note.id + '-c' + n, cn: n}));
+  }
+  return [{...note, cid: note.id, cn: 0}];
+}
+function renderCloze(q, n, reveal) {
+  let out = '', last = 0;
+  const re = /\{\{c(\d+)::(.+?)(?:::(.+?))?\}\}/g;
+  let m;
+  while ((m = re.exec(q))) {
+    out += fmtText(q.slice(last, m.index));
+    if (+m[1] === n) out += reveal ? '<span class="hl">' + fmtText(m[2]) + '</span>' : '<span class="gap">' + (m[3] ? esc(m[3]) : '…') + '</span>';
+    else out += fmtText(m[2]);
+    last = re.lastIndex;
+  }
+  return out + fmtText(q.slice(last));
+}
+const plain = s => s.replace(/\{\{c\d+::(.+?)(?:::.+?)?\}\}/g, '$1').replace(/\*\*/g, '');
+
+// ---------- agendamento (SM-2, como o Anki) ----------
+const STEPS = [1, 10], RELEARN = 10;
+function next(p, ease) {
+  const now = Date.now();
+  const st = p ? {...p} : {s: 'new', step: 0, ivl: 0, e: 2.5, reps: 0, lap: 0, due: 0};
+  st.reps = (st.reps || 0) + 1;
+  const toReview = days => { st.s = 'review'; st.ivl = Math.max(1, Math.round(days)); st.due = dayStart(now) + st.ivl * DAY; st.step = 0; };
+  if (st.s === 'new' || st.s === 'learn') {
+    if (ease === 1) { st.s = 'learn'; st.step = 0; st.due = now + STEPS[0] * MIN; }
+    else if (ease === 2) { st.s = 'learn'; st.due = now + (st.step === 0 ? 6 : STEPS[st.step]) * MIN; }
+    else if (ease === 3) {
+      const ns = (st.s === 'new' ? 0 : st.step) + 1;
+      if (ns >= STEPS.length) toReview(1); else { st.s = 'learn'; st.step = ns; st.due = now + STEPS[ns] * MIN; }
+    } else toReview(4);
+  } else if (st.s === 'relearn') {
+    if (ease === 1) st.due = now + RELEARN * MIN;
+    else if (ease === 2) st.due = now + RELEARN * MIN;
+    else toReview(ease === 4 ? st.ivl * 1.5 : st.ivl);
+  } else {
+    const late = Math.max(0, Math.floor((dayStart(now) - st.due) / DAY));
+    if (ease === 1) { st.lap = (st.lap || 0) + 1; st.e = Math.max(1.3, st.e - 0.2); st.ivl = Math.max(1, Math.round(st.ivl * 0.2)); st.s = 'relearn'; st.due = now + RELEARN * MIN; }
+    else if (ease === 2) { st.e = Math.max(1.3, st.e - 0.15); toReview(Math.max(st.ivl + 1, st.ivl * 1.2)); }
+    else if (ease === 3) toReview(Math.max(st.ivl + 1, (st.ivl + late / 2) * st.e));
+    else { st.e = st.e + 0.15; toReview(Math.max(st.ivl + 2, (st.ivl + late) * st.e * 1.3)); }
+  }
+  return st;
+}
+function fmtIvl(st) {
+  const ms = st.due - Date.now();
+  if (st.s === 'learn' || st.s === 'relearn') { const m = Math.max(1, Math.round(ms / MIN)); return m < 60 ? m + ' min' : Math.round(m / 60) + ' h'; }
+  const d = st.ivl;
+  if (d < 30) return d === 1 ? '1 dia' : d + ' dias';
+  if (d < 365) { const m = Math.round(d / 30 * 10) / 10; return (m === 1 ? '1 mês' : String(m).replace('.', ',') + ' meses'); }
+  const y = Math.round(d / 365 * 10) / 10; return String(y).replace('.', ',') + (y === 1 ? ' ano' : ' anos');
+}
+
+// ---------- filas ----------
+const inScope = c => !S.scope || (S.scope.num ? S.num.has(c.cid) : S.scope.d ? c.m === S.scope.m && c.d === S.scope.d : c.m === S.scope.m);
+const newLeft = () => { const d = S.stats[dayKey(Date.now())] || {}; return Math.max(0, S.set.npd + (d.x || 0) - (d.n || 0)); };
+const skipped = () => { const k = dayKey(Date.now()); if (S.skip.k !== k) S.skip = {k, ids: []}; return S.skip.ids; };
+function counts(filter) {
+  const now = Date.now(), end = endToday();
+  let rev = 0, lrn = 0, nw = 0, seen = 0, tot = 0;
+  for (const c of S.cards) {
+    if (!filter(c)) continue;
+    tot++;
+    const p = S.prog[c.cid];
+    if (!p || p.s === 'new') { nw++; continue; }
+    seen++;
+    if ((p.s === 'learn' || p.s === 'relearn') && p.due < end) lrn++;
+    else if (p.s === 'review' && p.due < end) rev++;
+  }
+  return {rev, lrn, nw, seen, tot};
+}
+function pick() {
+  const now = Date.now(), end = endToday();
+  let lrn = null, rev = null, nw = null, later = null;
+  const left = newLeft(), mix = !!(S.scope && S.scope.num), sk = new Set(skipped()), skn = new Set(skipped().map(x => x.replace(/-c\d+$/, '')));
+  for (const c of S.cards) {
+    if (!inScope(c)) continue;
+    const p = S.prog[c.cid];
+    if (!p || p.s === 'new') { if (left > 0 && !S.touched.has(c.id) && !skn.has(c.id) && (!nw || (mix && c.h < nw.h))) nw = c; continue; }
+    if (sk.has(c.cid)) continue;
+    if (p.s === 'learn' || p.s === 'relearn') {
+      if (p.due <= now) { if (!lrn || p.due < S.prog[lrn.cid].due) lrn = c; }
+      else if (p.due < end && (!later || p.due < later)) later = p.due;
+    } else if (p.due < end && (!rev || p.due < S.prog[rev.cid].due)) rev = c;
+  }
+  if (lrn) return {c: lrn};
+  if (rev && nw) return {c: (S.sess % 4 === 3) ? nw : rev};
+  if (rev || nw) return {c: rev || nw};
+  const wait = S.cards.filter(c => sk.has(c.cid) && inScope(c)).length;
+  const more = left ? 0 : S.cards.filter(c => inScope(c) && (!S.prog[c.cid] || S.prog[c.cid].s === 'new')).length;
+  return {c: null, later, wait, more};
+}
+
+// ---------- telas ----------
+function show(v) {
+  S.view = v;
+  for (const id of ['home', 'study', 'settings', 'stats', 'search', 'loading']) $(id).hidden = id !== v;
+  window.scrollTo(0, 0);
+  snap();
+}
+function renderHome() {
+  const now = new Date();
+  $('hdate').textContent = now.toLocaleDateString('pt-BR', {weekday: 'long', day: 'numeric', month: 'long'});
+  const all = counts(() => true);
+  const nl = Math.min(all.nw, newLeft());
+  $('hrev').textContent = all.rev + all.lrn;
+  $('hnew').textContent = nl;
+  $('hmin').textContent = Math.ceil(((all.rev + all.lrn) * 10 + nl * 25) / 60);
+  $('goall').disabled = !(all.rev + all.lrn + nl);
+  $('goall').textContent = (all.rev + all.lrn + nl) ? 'Estudar agora' : 'Tudo em dia por hoje';
+  let streak = 0, t = Date.now();
+  if (!(S.stats[dayKey(t)] || {}).r) t -= DAY;
+  while ((S.stats[dayKey(t)] || {}).r) { streak++; t -= DAY; }
+  const td = (S.stats[dayKey(Date.now())] || {}).r || 0;
+  $('hstreak').textContent = (td ? 'Hoje você já respondeu ' + td + (td === 1 ? ' cartão' : ' cartões') + '. ' : '') + (streak ? 'Sequência: ' + streak + (streak === 1 ? ' dia' : ' dias') + ' seguidos.' : 'Comece sua sequência de dias hoje.');
+  const kn = counts(c => S.num.has(c.cid));
+  $('numd').innerHTML = kn.tot ? '<button class="deck num" id="gonum"><span class="n">' + NUM + '</span><span class="c">Só prazos, porcentagens, anos e quantidades, com todas as matérias misturadas.</span><span class="c"><b>' + (kn.rev + kn.lrn) + '</b> para revisar · ' + kn.nw + ' novos · ' + kn.tot + ' no total</span><span class="bar"><i style="width:' + Math.round(kn.seen / kn.tot * 100) + '%"></i></span></button>' : '';
+  if (kn.tot) $('gonum').onclick = () => startStudy({num: true});
+  const mats = [];
+  for (const c of S.cards) {
+    if (c.d === NUM) continue;
+    let m = mats.find(x => x.m === c.m); if (!m) mats.push(m = {m: c.m, ds: []});
+    if (!m.ds.find(x => x.d === c.d)) m.ds.push({d: c.d, p: c.p});
+  }
+  $('decks').innerHTML = mats.map((m, i) => '<section class="mat"><header><h2 class="serif">' + esc(m.m) + '</h2><button data-m="' + i + '">Estudar matéria</button></header>' +
+    m.ds.map((d, j) => {
+      const k = counts(c => c.m === m.m && c.d === d.d);
+      const pct = k.tot ? Math.round(k.seen / k.tot * 100) : 0;
+      return '<button class="deck" data-m="' + i + '" data-d="' + j + '"><span class="n">' + esc(d.d) + (d.p ? '<span class="prio">' + esc(d.p) + '</span>' : '') + '</span>' +
+        '<span class="c"><b>' + (k.rev + k.lrn) + '</b> para revisar · ' + k.nw + ' novos · ' + k.tot + ' no total</span><span class="bar"><i style="width:' + pct + '%"></i></span></button>';
+    }).join('') + '</section>').join('');
+  $('decks').querySelectorAll('button').forEach(b => b.onclick = () => {
+    const m = mats[+b.dataset.m];
+    startStudy(b.dataset.d != null ? {m: m.m, d: m.ds[+b.dataset.d].d} : {m: m.m});
+  });
+  $('decks').style.cssText = 'display:flex;flex-direction:column;gap:22px';
+}
+function startStudy(scope) {
+  S.scope = scope; S.sess = 0; S.touched = new Set(); S.undo = null; S.shown = false; S.cur = null;
+  const k = counts(c => inScope(c));
+  S.sessTotal = k.rev + k.lrn + Math.min(k.nw, newLeft());
+  $('stitle').textContent = scope ? scope.num ? NUM : (scope.d ? scope.m + ' · ' + scope.d : scope.m) : 'Todas as matérias';
+  show('study'); nextCard();
+}
+let waitTimer = null;
+function nextCard() {
+  clearTimeout(waitTimer);
+  const r = pick();
+  S.cur = r.c; S.shown = false;
+  $('sundo').hidden = !S.undo;
+  const left = Math.max(0, S.sessTotal - S.sess);
+  $('scount').textContent = S.cur ? S.sess + 1 + '/' + Math.max(S.sessTotal, S.sess + 1) : '';
+  $('sbar').style.width = (S.sessTotal ? Math.min(100, S.sess / Math.max(S.sessTotal, 1) * 100) : 100) + '%';
+  if (!S.cur) {
+    const ws = r.wait ? '<button class="btn pri" id="dskip">Ver ' + (r.wait === 1 ? 'o cartão pulado' : 'os ' + r.wait + ' pulados') + '</button>' : '';
+    const wm = r.more ? '<button class="btn" id="dmore">Estudar mais ' + Math.min(10, r.more) + ' novos hoje</button>' : '';
+    if (r.later) {
+      const m = Math.max(1, Math.ceil((r.later - Date.now()) / MIN));
+      $('sbody').innerHTML = '<div class="done"><h2 class="serif">Pausa curta</h2><p class="mut">Há cartões em aprendizado voltando em ' + m + ' min. Esta tela continua sozinha quando chegar a hora.</p>' + ws + wm + '<button class="btn" id="dhome">Voltar ao início</button></div>';
+      waitTimer = setTimeout(nextCard, Math.min(r.later - Date.now() + 500, 10 * MIN));
+    } else {
+      $('sbody').innerHTML = '<div class="done"><h2 class="serif">' + (r.wait ? 'Só faltam os pulados' : 'Tudo feito por hoje') + '</h2><p class="mut">Você respondeu ' + S.sess + (S.sess === 1 ? ' cartão' : ' cartões') + ' nesta sessão.' + (r.more ? ' O limite de cartões novos de hoje já foi usado.' : ' As próximas revisões já estão agendadas.') + '</p>' + ws + wm + '<button class="btn' + (r.wait ? '' : ' pri') + '" id="dhome">Voltar ao início</button></div>';
+    }
+    $('dhome').onclick = goHome;
+    if (r.wait) $('dskip').onclick = () => {
+      const nn = S.cards.filter(c => S.skip.ids.includes(c.cid) && inScope(c) && (!S.prog[c.cid] || S.prog[c.cid].s === 'new')).length;
+      if (nn > newLeft()) { const k = dayKey(Date.now()), d = S.stats[k] = S.stats[k] || {r: 0, n: 0}; d.x = (d.x || 0) + nn - newLeft(); saveStats(); }
+      S.sessTotal = S.sess + r.wait; S.skip.ids = S.skip.ids.filter(id => !S.cards.some(c => c.cid === id && inScope(c))); S.undo = null; lsSave(); nextCard();
+    };
+    if (r.more) $('dmore').onclick = () => { const k = dayKey(Date.now()), d = S.stats[k] = S.stats[k] || {r: 0, n: 0}; d.x = Math.max(0, (d.n || 0) - S.set.npd) + 10; S.touched = new Set(); S.sessTotal = S.sess + Math.min(10, r.more); saveStats(); nextCard(); };
+    return;
+  }
+  drawCard();
+}
+function drawCard() {
+  const c = S.cur, p = S.prog[c.cid];
+  const isNew = !p || p.s === 'new';
+  const kind = (c.t === 'c' ? 'Lacuna' : 'Pergunta') + (isNew ? ' · novo' : '') + ' · ' + (!S.scope || S.scope.num ? c.m + ' · ' : '') + (c.s || c.d);
+  const long = plain(c.q).length > 230 ? ' long' : '';
+  let h = '<article class="cardv"><div class="kind">' + esc(kind) + '</div>';
+  h += '<p class="qt' + long + '">' + (c.t === 'c' ? renderCloze(c.q, c.cn, S.shown) : fmtText(c.q)) + '</p>';
+  if (S.shown) {
+    if (c.t !== 'c' && c.a) h += '<div class="ans">' + fmtText(c.a) + '</div>';
+    if (c.x) h += '<div class="xtra">' + fmtText(c.x) + '</div>';
+    if (c.f) h += '<div class="src">' + esc(c.f) + '</div>';
+  }
+  h += '</article>';
+  if (!S.shown) h += '<div class="acts"><button class="btn skip" id="bskip">Pular</button><button class="btn pri show" id="bshow">Mostrar resposta</button></div>';
+  else {
+    const L = ['', 'Errei', 'Difícil', 'Bom', 'Fácil'];
+    h += '<div class="grid4">' + [1, 2, 3, 4].map(e => '<button class="rate r' + e + '" data-e="' + e + '">' + L[e] + '<span>' + fmtIvl(next(p, e)) + '</span></button>').join('') + '</div><button class="btn skip low" id="bskip">Pular</button>';
+  }
+  $('sbody').innerHTML = h;
+  $('bskip').onclick = skip;
+  if (!S.shown) $('bshow').onclick = reveal;
+  else $('sbody').querySelectorAll('.rate').forEach(b => b.onclick = () => answer(+b.dataset.e));
+  const f = $('sbody').querySelector(S.shown ? '.r3' : '#bshow'); if (f && matchMedia('(hover:hover)').matches) f.focus({preventScroll: true});
+}
+function reveal() { S.shown = true; drawCard(); }
+function skip() {
+  const c = S.cur; if (!c) return;
+  const p = S.prog[c.cid];
+  skipped().push(c.cid);
+  const drop = p && p.s !== 'new' ? 1 : 0;
+  S.sessTotal = Math.max(0, S.sessTotal - drop);
+  S.undo = {cid: c.cid, skip: true, drop, shown: S.shown};
+  lsSave(); nextCard();
+}
+function tally(day, c, e, d) {
+  const i = e === 1 ? 1 : 0, k = deckKey(c);
+  if (i) day.e = Math.max(0, (day.e || 0) + d); else day.a = Math.max(0, (day.a || 0) + d);
+  day.d = day.d || {}; const v = day.d[k] = day.d[k] || [0, 0]; v[i] = Math.max(0, v[i] + d);
+}
+function answer(e) {
+  const c = S.cur, prev = S.prog[c.cid], wasNew = !prev || prev.s === 'new';
+  const st = next(prev, e); st.t = Date.now();
+  const k = dayKey(Date.now());
+  const day = S.stats[k] = S.stats[k] || {r: 0, n: 0};
+  S.undo = {cid: c.cid, prev: prev ? {...prev} : null, wasNew, k, e};
+  day.r++; if (wasNew) day.n++;
+  tally(day, c, e, 1);
+  S.prog[c.cid] = st; S.touched.add(c.id);
+  S.sess++;
+  saveProg(c.cid, st); saveStats();
+  nextCard();
+}
+function undo() {
+  const u = S.undo; if (!u) return;
+  if (u.skip) {
+    S.skip.ids = S.skip.ids.filter(id => id !== u.cid); S.sessTotal += u.drop; S.undo = null; clearTimeout(waitTimer);
+    S.cur = S.cards.find(x => x.cid === u.cid); S.shown = u.shown; $('sundo').hidden = true;
+    $('scount').textContent = S.sess + 1 + '/' + Math.max(S.sessTotal, S.sess + 1);
+    lsSave(); drawCard(); return;
+  }
+  clearTimeout(waitTimer);
+  if (u.prev) S.prog[u.cid] = u.prev; else delete S.prog[u.cid];
+  const day = S.stats[u.k]; if (day) { day.r = Math.max(0, day.r - 1); if (u.wasNew) day.n = Math.max(0, day.n - 1); tally(day, S.cards.find(x => x.cid === u.cid), u.e, -1); }
+  S.sess = Math.max(0, S.sess - 1);
+  const back = u.prev ? {...u.prev, t: Date.now()} : {s: 'new', t: Date.now()}; if (u.prev) S.prog[u.cid] = back; else S.prog[u.cid] = back; saveProg(u.cid, back); saveStats();
+  S.undo = null;
+  S.cur = S.cards.find(x => x.cid === u.cid); S.shown = true;
+  $('sundo').hidden = true;
+  $('scount').textContent = S.sess + 1 + '/' + Math.max(S.sessTotal, S.sess + 1);
+  drawCard();
+}
+function goHome() { clearTimeout(waitTimer); renderHome(); show('home'); }
+
+// ---------- ajustes ----------
+const FS = [[0.9, 'A−'], [1, 'Normal'], [1.15, 'Grande'], [1.3, 'Maior'], [1.45, 'Enorme']];
+const TH = [['', 'Automática'], ['light', 'Clara'], ['dark', 'Escura']];
+function applySet() {
+  document.documentElement.style.setProperty('--fs', S.set.fs);
+  if (S.set.th) document.documentElement.dataset.theme = S.set.th; else delete document.documentElement.dataset.theme;
+}
+function renderSet() {
+  $('fsseg').innerHTML = FS.map(([v, l]) => '<button aria-pressed="' + (S.set.fs === v) + '" data-v="' + v + '">' + l + '</button>').join('');
+  $('fsseg').querySelectorAll('button').forEach(b => b.onclick = () => { S.set.fs = +b.dataset.v; applySet(); renderSet(); saveSet(); });
+  $('thseg').innerHTML = TH.map(([v, l]) => '<button aria-pressed="' + (S.set.th === v) + '" data-v="' + v + '">' + l + '</button>').join('');
+  $('thseg').querySelectorAll('button').forEach(b => b.onclick = () => { S.set.th = b.dataset.v; applySet(); renderSet(); saveSet(); });
+  $('npd').value = S.set.npd;
+}
+$('npd').addEventListener('change', () => { const v = Math.max(0, Math.min(200, Math.round(+$('npd').value || 0))); S.set.npd = v; $('npd').value = v; saveSet(); });
+
+// ---------- acertos e erros ----------
+const PER = [[7, '7 dias'], [30, '30 dias'], [0, 'Tudo']];
+const nf = n => n.toLocaleString('pt-BR');
+const pctTxt = (a, e) => a + e ? Math.round(a / (a + e) * 100) + '%' : '–';
+const keyDate = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+const dm = d => String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
+function statRows() {
+  const withData = Object.keys(S.stats).filter(k => (S.stats[k].a || 0) + (S.stats[k].e || 0)).sort();
+  const today = dayKey(Date.now());
+  let n = S.per;
+  if (!n) n = withData.length ? Math.round((keyDate(today) - keyDate(withData[0])) / DAY) + 1 : 7;
+  n = Math.max(7, n);
+  const days = [];
+  for (let i = n - 1; i >= 0; i--) { const d = keyDate(today); d.setDate(d.getDate() - i); const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); const v = S.stats[k] || {}; days.push({d, a: v.a || 0, e: v.e || 0, by: v.d || {}}); }
+  let bars = days.map(x => ({...x, lab: dm(x.d), full: x.d.toLocaleDateString('pt-BR', {weekday: 'short', day: '2-digit', month: '2-digit'})}));
+  if (n > 45) { // junta por semana
+    bars = [];
+    for (let i = days.length; i > 0; i -= 7) { const w = days.slice(Math.max(0, i - 7), i); bars.unshift({a: w.reduce((t, x) => t + x.a, 0), e: w.reduce((t, x) => t + x.e, 0), lab: dm(w[0].d), full: dm(w[0].d) + ' a ' + dm(w[w.length - 1].d)}); }
+  }
+  return {days, bars, week: n > 45};
+}
+function renderStats() {
+  $('pseg').innerHTML = PER.map(([v, l]) => '<button aria-pressed="' + (S.per === v) + '" data-v="' + v + '">' + l + '</button>').join('');
+  $('pseg').querySelectorAll('button').forEach(b => b.onclick = () => { S.per = +b.dataset.v; renderStats(); });
+  const {days, bars, week} = statRows();
+  const A = days.reduce((t, x) => t + x.a, 0), E = days.reduce((t, x) => t + x.e, 0);
+  if (!(A + E)) {
+    $('stbody').innerHTML = '<div class="panel"><h2 class="serif">Ainda sem respostas neste período</h2><div class="mut">O gráfico aparece assim que você responder o primeiro cartão. “Errei” conta como erro; Difícil, Bom e Fácil contam como acerto. Cartões pulados não entram.</div></div>';
+    return;
+  }
+  const names = {}; for (const c of S.cards) names[deckKey(c)] = {m: c.m, d: c.d};
+  const ms = {};
+  for (const x of days) for (const k in x.by) { const nm = names[k]; if (!nm) continue; const o = ms[nm.m] = ms[nm.m] || {a: 0, e: 0}; o.a += x.by[k][0]; o.e += x.by[k][1]; }
+  const ml = Object.entries(ms).filter(([, v]) => v.a + v.e).sort((p, q) => p[1].a / (p[1].a + p[1].e) - q[1].a / (q[1].a + q[1].e));
+  const studied = days.filter(x => x.a + x.e).length;
+  $('stbody').innerHTML =
+    '<div class="panel"><div class="hero"><div><div class="big">' + pctTxt(A, E) + '</div><div class="lab">de acerto</div></div><div class="lab">' + nf(A) + (A === 1 ? ' acerto' : ' acertos') + ' e ' + nf(E) + (E === 1 ? ' erro' : ' erros') + '<br>em ' + studied + (studied === 1 ? ' dia de estudo' : ' dias de estudo') + '</div></div></div>' +
+    '<div class="panel"><h2 class="serif">Respostas por ' + (week ? 'semana' : 'dia') + '</h2>' + (S.tab ? '' : '<div class="leg"><span><i style="background:var(--ok)"></i>Acertos</span><span><i style="background:var(--err)"></i>Erros</span></div>') +
+    (S.tab ? '<div class="tw"><table><thead><tr><th>' + (week ? 'Semana' : 'Dia') + '</th><th>Acertos</th><th>Erros</th><th>% de acerto</th></tr></thead><tbody>' + bars.filter(b => b.a + b.e).reverse().map(b => '<tr><td>' + esc(b.full) + '</td><td>' + b.a + '</td><td>' + b.e + '</td><td>' + pctTxt(b.a, b.e) + '</td></tr>').join('') + '</tbody></table></div>' : '<div class="cw" id="cw"></div>') +
+    '<button class="lk" id="tabb">' + (S.tab ? 'Ver em gráfico' : 'Ver em tabela') + '</button></div>' +
+    '<div class="panel"><h2 class="serif">Por matéria</h2><div class="note">Da menor para a maior porcentagem de acerto.</div><div class="ml">' + ml.map(([m, v]) => '<div><div class="h"><span>' + esc(m) + '</span><b>' + pctTxt(v.a, v.e) + '</b></div><div class="sb" aria-hidden="true">' + (v.a ? '<i style="flex:' + v.a + ' 1 0;background:var(--ok)"></i>' : '') + (v.e ? '<i style="flex:' + v.e + ' 1 0;background:var(--err)"></i>' : '') + '</div><div class="s">' + nf(v.a) + (v.a === 1 ? ' acerto' : ' acertos') + ' · ' + nf(v.e) + (v.e === 1 ? ' erro' : ' erros') + '</div></div>').join('') + '</div></div>' +
+    '<div class="note">“Errei” conta como erro; Difícil, Bom e Fácil contam como acerto. Cartões pulados não entram.</div>';
+  $('tabb').onclick = () => { S.tab = !S.tab; renderStats(); };
+  if (!S.tab) requestAnimationFrame(() => drawBars(bars));
+}
+function drawBars(bars) {
+  const box = $('cw'); if (!box) return;
+  const fs = Math.round(14 * Math.min(1.25, S.set.fs)), W = Math.max(260, box.clientWidth || 600), H = 250, L = fs * 2.4, B = fs + 14, T = fs + 8;
+  const max = Math.max(...bars.map(b => b.a + b.e));
+  const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000].find(s => max / s <= 4) || Math.ceil(max / 4);
+  const top = Math.max(step, Math.ceil(max / step) * step), y = v => T + (H - T - B) * (1 - v / top), y0 = y(0);
+  const slot = (W - L) / bars.length, bw = Math.max(3, Math.min(24, slot * .62));
+  const every = Math.ceil((fs * 4.3) / slot), peak = bars.findIndex(b => b.a + b.e === max);
+  let g = '';
+  for (let v = 0; v <= top; v += step) g += '<line x1="' + L + '" x2="' + W + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="var(--line)" stroke-width="1"/><text x="' + (L - 8) + '" y="' + (y(v) + fs * .35) + '" text-anchor="end" font-size="' + fs + '">' + v + '</text>';
+  const cap = (x, yt, h, w) => { const r = Math.min(4, h, w / 2); return 'M' + x + ' ' + (yt + h) + 'V' + (yt + r) + 'Q' + x + ' ' + yt + ' ' + (x + r) + ' ' + yt + 'H' + (x + w - r) + 'Q' + (x + w) + ' ' + yt + ' ' + (x + w) + ' ' + (yt + r) + 'V' + (yt + h) + 'Z'; };
+  bars.forEach((b, i) => {
+    const cx = L + slot * (i + .5), x = cx - bw / 2;
+    if (b.a) { const h = y0 - y(b.a); g += b.e ? '<rect x="' + x + '" y="' + y(b.a) + '" width="' + bw + '" height="' + h + '" fill="var(--ok)"/>' : '<path d="' + cap(x, y(b.a), h, bw) + '" fill="var(--ok)"/>'; }
+    if (b.e) { const h = Math.max(2, y0 - y(b.e) - (b.a ? 2 : 0)); g += '<path d="' + cap(x, y(b.a + b.e), h, bw) + '" fill="var(--err)"/>'; }
+    if (i === peak) g += '<text x="' + cx + '" y="' + (y(b.a + b.e) - 6) + '" text-anchor="middle" font-size="' + fs + '" style="fill:var(--ink);font-weight:600">' + (b.a + b.e) + '</text>';
+    if ((bars.length - 1 - i) % every === 0) g += '<text x="' + Math.min(cx, W - fs * 1.35) + '" y="' + (H - 4) + '" text-anchor="middle" font-size="' + fs + '">' + b.lab + '</text>';
+  });
+  bars.forEach((b, i) => { g += '<rect class="hit" data-i="' + i + '" tabindex="' + (b.a + b.e ? 0 : -1) + '" x="' + (L + slot * i) + '" y="' + T + '" width="' + slot + '" height="' + (H - T - B) + '" rx="4" aria-label="' + esc(b.full + ': ' + b.a + ' acertos, ' + b.e + ' erros') + '"/>'; });
+  box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" height="' + H + '" role="group" aria-label="Acertos e erros por período">' + g + '</svg><div class="tt" hidden></div>';
+  const tt = box.querySelector('.tt'), hits = [...box.querySelectorAll('.hit')];
+  const on = el => {
+    hits.forEach(h => h.classList.toggle('on', h === el));
+    if (!el) { tt.hidden = true; return; }
+    const i = +el.dataset.i, b = bars[i];
+    tt.innerHTML = '<b>' + esc(b.full) + '</b>' + (b.a + b.e ? b.a + (b.a === 1 ? ' acerto' : ' acertos') + '<br>' + b.e + (b.e === 1 ? ' erro' : ' erros') + '<br>' + pctTxt(b.a, b.e) + ' de acerto' : 'Sem respostas');
+    tt.hidden = false;
+    const cx = L + slot * (i + .5), w = tt.offsetWidth;
+    tt.style.left = Math.max(0, cx + bw / 2 + 8 + w > W ? cx - bw / 2 - 8 - w : cx + bw / 2 + 8) + 'px';
+    tt.style.top = Math.max(0, Math.min(H - B - tt.offsetHeight, y(b.a + b.e) - 10)) + 'px';
+  };
+  hits.forEach(h => { h.onpointerenter = () => on(h); h.onclick = e => { e.stopPropagation(); on(h); }; h.onfocus = () => on(h); });
+  box.onpointerleave = e => { if (e.pointerType === 'mouse') on(null); };
+}
+let rzT = null;
+addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { if (S.view === 'stats') renderStats(); }, 150); });
+
+// ---------- cópia do progresso ----------
+$('bexp').onclick = async () => {
+  const txt = JSON.stringify({app: 'flashcards-trt', v: 1, t: Date.now(), prog: S.prog, stats: S.stats, set: S.set});
+  const name = 'flashcards-trt-progresso.json';
+  try {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], {type: 'application/json'})); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+    $('bkmsg').textContent = 'Cópia salva nos downloads: ' + name;
+  } catch (e) { $('bkmsg').textContent = 'Não consegui salvar a cópia neste navegador.'; }
+};
+$('bimp').onclick = () => $('fimp').click();
+$('fimp').onchange = async () => {
+  const f = $('fimp').files[0]; $('fimp').value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (d.app !== 'flashcards-trt' || typeof d.prog !== 'object') throw 0;
+    let n = 0;
+    for (const id in d.prog) { const v = d.prog[id], loc = S.prog[id]; if (v && typeof v.s === 'string' && (!loc || (v.t || 0) > (loc.t || 0))) { S.prog[id] = v; saveProg(id, v); n++; } }
+    mergeStats(d.stats || {}); saveStats();
+    $('bkmsg').textContent = n ? 'Cópia restaurada: ' + n + (n === 1 ? ' cartão atualizado.' : ' cartões atualizados.') : 'Este aparelho já estava em dia com essa cópia.';
+  } catch (e) { $('bkmsg').textContent = 'Este arquivo não é uma cópia do progresso deste app.'; }
+};
+
+// ---------- busca ----------
+const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+$('q').addEventListener('input', () => {
+  const q = norm($('q').value.trim());
+  if (q.length < 2) { $('qres').innerHTML = ''; $('qn').textContent = ''; return; }
+  const seen = new Set(), hits = [];
+  for (const c of S.cards) {
+    if (seen.has(c.id)) continue;
+    if (norm(plain(c.q) + ' ' + (c.a || '') + ' ' + (c.f || '') + ' ' + (c.x || '')).includes(q)) { seen.add(c.id); hits.push(c); }
+  }
+  $('qn').textContent = hits.length ? hits.length + (hits.length === 1 ? ' cartão' : ' cartões') + (hits.length > 60 ? ' (mostrando 60)' : '') : 'Nenhum cartão encontrado.';
+  $('qres').innerHTML = hits.slice(0, 60).map(c => '<details><summary>' + (c.t === 'c' ? fmtText(c.q.replace(/\{\{c\d+::(.+?)(?:::.+?)?\}\}/g, '[…]')) : fmtText(c.q)) + '</summary><div class="d">' + esc(c.m + ' · ' + c.d) + '</div><div class="b">' + (c.t === 'c' ? renderCloze(c.q, -1, true).replace(/^/, '') : fmtText(c.a || '')) + (c.x ? '\n\n' + fmtText(c.x) : '') + (c.f ? '\n\n' + esc(c.f) : '') + '</div></details>').join('');
+});
+
+// ---------- salvar ----------
+const LS = 'fctrt1';
+function lsGet() { try { return JSON.parse(localStorage.getItem(LS) || 'null'); } catch (e) { return null; } }
+let lsT = null;
+function lsSave() { clearTimeout(lsT); lsT = setTimeout(() => { try { localStorage.setItem(LS, JSON.stringify({prog: S.prog, set: S.set, stats: S.stats, skip: S.skip})); } catch (e) {} }, 300); }
+const pending = {};
+function saveProg(cid, st) {
+  lsSave();
+  pending[cid] = st;
+  if (db && uid) queueFlush();
+}
+let flushing = false, flushT = null;
+function queueFlush() { clearTimeout(flushT); flushT = setTimeout(flush, 400); }
+async function flush() {
+  if (flushing || !db || !uid) return; flushing = true;
+  try {
+    while (Object.keys(pending).length) {
+      const [cid] = Object.keys(pending); const st = pending[cid]; delete pending[cid];
+      try { await db.doc('data/users/' + uid + '/lists/prog/' + cid).set({...st, t: st.t || Date.now()}); }
+      catch (e) { pending[cid] = pending[cid] || st; $('hsync').textContent = 'Sem conexão agora: o progresso fica salvo neste aparelho e sincroniza depois.'; break; }
+    }
+  } finally { flushing = false; }
+}
+let statT = null, setT = null;
+function trimStats() { const ks = Object.keys(S.stats).sort(); while (ks.length > 400) delete S.stats[ks.shift()]; }
+function saveStats() { lsSave(); trimStats(); if (!db || !uid) return; clearTimeout(statT); statT = setTimeout(() => db.doc('data/users/' + uid + '/meta').set({stats: S.stats, t: Date.now()}).catch(() => {}), 800); }
+function saveSet() { lsSave(); if (!db || !uid) return; clearTimeout(setT); setT = setTimeout(() => db.doc('data/users/' + uid + '/settings').set({...S.set, t: Date.now()}).catch(() => {}), 500); }
+
+function mergeStats(st) {
+  for (const k in st) {
+    const a = S.stats[k] || {r: 0, n: 0}, b = st[k] || {}, o = {r: Math.max(a.r || 0, b.r || 0), n: Math.max(a.n || 0, b.n || 0)};
+    for (const f of ['a', 'e', 'x']) { const v = Math.max(a[f] || 0, b[f] || 0); if (v) o[f] = v; }
+    if (a.d || b.d) { o.d = {}; for (const q of new Set([...Object.keys(a.d || {}), ...Object.keys(b.d || {})])) { const x = (a.d || {})[q] || [0, 0], y = (b.d || {})[q] || [0, 0]; o.d[q] = [Math.max(x[0], y[0]), Math.max(x[1], y[1])]; } }
+    S.stats[k] = o;
+  }
+}
+async function pull() {
+  if (!db || !uid) return false;
+  const [ps, ms, ss] = await Promise.all([
+    db.collection('data/users/' + uid + '/lists/prog').get(),
+    db.doc('data/users/' + uid + '/meta').get(),
+    db.doc('data/users/' + uid + '/settings').get()
+  ]);
+  if (ps.metadata && ps.metadata.fromCache && !ps.docs.length) return false;
+  for (const d of ps.docs) {
+    const id = d.id || (d.ref && d.ref.id); if (!id) continue;
+    const v = d.data(); const loc = S.prog[id];
+    if (pending[id]) continue;
+    if (!loc || !loc.t || (v.t || 0) >= (loc.t || 0)) S.prog[id] = {...v};
+  }
+  if (ms.exists) { const st = ms.data().stats || {}; mergeStats(st); }
+  if (ss.exists) { const v = ss.data(); S.set = {npd: v.npd ?? 20, fs: v.fs ?? 1, th: v.th ?? ''}; applySet(); }
+  lsSave();
+  return true;
+}
+
+// ---------- navegação ----------
+$('goall').onclick = () => startStudy(null);
+$('gosearch').onclick = () => { show('search'); setTimeout(() => $('q').focus(), 50); };
+$('gostats').onclick = () => { renderStats(); show('stats'); };
+$('goset').onclick = () => { renderSet(); show('settings'); };
+document.querySelectorAll('[data-home]').forEach(b => b.onclick = goHome);
+$('sback').onclick = goHome;
+$('sundo').onclick = undo;
+addEventListener('keydown', e => {
+  if (S.view !== 'study' || !S.cur || e.target.tagName === 'INPUT') return;
+  if (e.key === 'p' || e.key === 'P') { e.preventDefault(); skip(); }
+  else if (!S.shown && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); reveal(); }
+  else if (S.shown && '1234'.includes(e.key) && e.key.length === 1) { e.preventDefault(); answer(+e.key); }
+});
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible' || !db) return;
+  try { await pull(); if (S.view === 'home') renderHome(); } catch (e) {}
+});
+
+function snap() { try { window.claude?.hot?.snapshot(() => ({view: S.view === 'study' ? 'home' : S.view})); } catch (e) {} }
+
+// ---------- início ----------
+async function boot() {
+  const saved = lsGet();
+  if (saved) { S.prog = saved.prog || {}; S.set = {...S.set, ...(saved.set || {})}; S.stats = saved.stats || {}; S.skip = saved.skip || S.skip; }
+  applySet();
+  try {
+    const files = await (await fetch('cards/index.json')).json();
+    let n = 0;
+    for (const f of files) {
+      const notes = await (await fetch('cards/' + f)).json();
+      for (const note of notes) for (const c of expand(note)) { c.h = hash(c.cid); S.cards.push(c); }
+      $('lmsg').textContent = 'Carregando cartões… ' + (++n) + ' de ' + files.length + ' baralhos';
+    }
+    S.num = new Set(await (await fetch('cards/num-set.json')).json());
+  } catch (e) { $('lmsg').textContent = 'Não consegui carregar os cartões. Feche e abra a página de novo.'; return; }
+  renderHome(); show('home');
+  if (LOCAL) { $('hsync').textContent = 'Progresso salvo só neste aparelho. Em Ajustes você salva uma cópia.'; try { navigator.storage?.persist?.(); } catch (e) {} return; }
+  $('hsync').textContent = 'Conectando para sincronizar o progresso…';
+  const timer = setTimeout(() => { $('hsync').textContent = 'Progresso salvo neste aparelho. A sincronização entre aparelhos não respondeu agora.'; }, 10000);
+  try {
+    db = await window.claude?.use?.('db');
+    const user = db ? await window.claude.use('user') : null;
+    uid = user ? await user.id() : null;
+    if (!db || !uid) { clearTimeout(timer); db = null; $('hsync').textContent = 'Progresso salvo só neste aparelho (entre na sua conta para sincronizar).'; return; }
+    const ok = await pull();
+    clearTimeout(timer);
+    queueFlush();
+    $('hsync').textContent = ok ? 'Progresso sincronizado entre seus aparelhos.' : 'Progresso salvo neste aparelho.';
+    if (S.view === 'home') renderHome();
+  } catch (e) { clearTimeout(timer); $('hsync').textContent = 'Progresso salvo neste aparelho. A sincronização falhou agora; tento de novo quando você voltar à página.'; }
+}
+if (LOCAL) {
+  let ev = null;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e; $('inst').hidden = false; });
+  addEventListener('appinstalled', () => { $('inst').hidden = true; });
+  $('instb').onclick = async () => { if (!ev) return; ev.prompt(); await ev.userChoice; ev = null; $('inst').hidden = true; };
+  if ('serviceWorker' in navigator) {
+    const had = !!navigator.serviceWorker.controller; let done = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !done && (S.view === 'home' || S.view === 'loading')) { done = true; location.reload(); } });
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+}
+const h = window.claude?.hot;
+if (h && h.ready) h.ready(() => boot()); else boot();
+}
+</script>
+</body>
+</html>

@@ -14,7 +14,7 @@
 <style>
 @font-face{font-family:'Source Serif 4';src:url(fonts/source-serif-4.woff2) format('woff2');font-weight:200 900;font-display:swap}
 @font-face{font-family:Inter;src:url(fonts/inter.woff2) format('woff2');font-weight:100 900;font-display:swap}
-:root{color-scheme:light dark;--fs:1;--bg:light-dark(#F6F3EC,#1A1815);--card:light-dark(#FFFDF8,#24211C);--line:light-dark(#E4DED2,#3A352D);--ink:light-dark(#1F1B16,#EFE9DD);--mut:light-dark(#6B645A,#A89F90);--acc:light-dark(#2F5D50,#86C2AE);--acc-ink:light-dark(#FFFFFF,#0F241D);--acc-soft:light-dark(#E3EDE9,#22332D);--red:light-dark(#A3402B,#F2A08C);--redl:light-dark(#C9573F,#B5614F);--amb:light-dark(#85601A,#E6BE6E);--ambl:light-dark(#B9892B,#9C7A35);--ok:light-dark(#0F8A73,#35A98E);--err:light-dark(#C9573F,#E8735A)}
+:root{color-scheme:light dark;--fs:1;--bg:light-dark(#F6F3EC,#1A1815);--card:light-dark(#FFFDF8,#24211C);--line:light-dark(#E4DED2,#3A352D);--ink:light-dark(#1F1B16,#EFE9DD);--mut:light-dark(#6B645A,#A89F90);--acc:light-dark(#2F5D50,#86C2AE);--acc-ink:light-dark(#FFFFFF,#0F241D);--acc-soft:light-dark(#E3EDE9,#22332D);--red:light-dark(#A3402B,#F2A08C);--redl:light-dark(#C9573F,#B5614F);--amb:light-dark(#85601A,#E6BE6E);--ambl:light-dark(#B9892B,#9C7A35);--ok:light-dark(#0F8A73,#35A98E);--err:light-dark(#C9573F,#E8735A);--hero:light-dark(#2F5D50,#22332D);--hero-mut:light-dark(#D5E5DF,#B4C8C0);--hero-btn:light-dark(#FFFDF8,#86C2AE);--hero-ink:light-dark(#1F4238,#0F241D)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -36,52 +36,57 @@ button{cursor:pointer}
 .top{display:flex;align-items:center;gap:12px;min-height:48px}
 .top h1{margin:0;font-size:calc(34px*var(--fs));line-height:1.1;flex-grow:1}
 .top .t{flex-grow:1;font-weight:600;font-size:calc(18px*var(--fs));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.today{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:16px}
-.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.nums div{display:flex;flex-direction:column}
-.nums b{font-family:'Source Serif 4',Georgia,serif;font-size:calc(36px*var(--fs));line-height:1.1;color:var(--acc)}
-.nums span{font-size:calc(16px*var(--fs));color:var(--mut)}
-.today .btn{min-height:68px;font-size:calc(22px*var(--fs))}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.hd h1{margin:0;font-size:calc(38px*var(--fs));line-height:1.12}
+.hd h1::first-letter{text-transform:uppercase}
+.hero{background:var(--hero);color:#FFFFFF;border-radius:24px;padding:26px 28px;display:flex;align-items:center;justify-content:space-between;gap:18px 24px;flex-wrap:wrap}
+.hero>div{flex:1 1 260px}
+.hero h2{margin:0;font-family:'Source Serif 4',Georgia,serif;font-size:calc(31px*var(--fs));line-height:1.2;font-weight:600}
+.hero p{margin:4px 0 0;color:var(--hero-mut)}
+.hero button{min-height:68px;padding:10px 34px;border-radius:20px;border:none;background:var(--hero-btn);color:var(--hero-ink);font-weight:700;font-size:calc(22px*var(--fs))}
+.dk{width:100%;min-height:72px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:13px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.dk.all{background:var(--acc-soft);border-color:var(--acc)}
+.dk .n{display:block;font-weight:600;font-size:calc(18px*var(--fs));line-height:1.3;overflow-wrap:break-word}
+.dk .v{display:block;font-size:calc(15px*var(--fs));color:var(--mut);margin-top:2px}
+.dk .v b{color:var(--acc)}
+.dk .q{flex:none;font-size:calc(16px*var(--fs));color:var(--mut);font-variant-numeric:tabular-nums}
+#home{gap:20px}
+#home .mat h2{font-size:calc(25px*var(--fs));line-height:1.2}
+#home .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tiles b{white-space:nowrap}
+@media(min-width:640px){#home .tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap}
+@media(max-width:560px){#home .tiles b,#stats .tiles b{font-size:min(calc(34px*var(--fs)),9vw)}.hd h1{font-size:calc(28px*var(--fs))}.hero{padding:20px}.hero h2{font-size:calc(27px*var(--fs))}.hero button{flex:1 1 100%}}
 .mat{display:flex;flex-direction:column;gap:10px}
 .mat header{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;margin-top:6px}
 .mat h2{margin:0;font-size:calc(24px*var(--fs))}
 .mat header button{min-height:44px;border:none;background:none;color:var(--acc);font-weight:600;padding:0 4px}
-.deck{width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
-.deck .n{font-weight:600;font-size:calc(19px*var(--fs));line-height:1.3}
-.deck .c{font-size:calc(16px*var(--fs));color:var(--mut)}
-.deck .c b{color:var(--acc)}
 .bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--acc)}
 .prio{font-size:calc(14px*var(--fs));font-weight:600;color:var(--acc);background:var(--acc-soft);border-radius:10px;padding:2px 8px;margin-left:6px;white-space:nowrap}
 .foot{display:flex;gap:10px;flex-wrap:wrap}
 .foot .btn{flex:1 1 140px}
-.deck.num{border:1.5px solid var(--acc);background:var(--acc-soft)}
-.deck.num .bar{background:var(--card)}
-.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(290px*var(--fs))),1fr));gap:12px}
 .tip-inst{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .tip-inst span{flex:1 1 200px}
 .note{font-size:calc(15px*var(--fs));color:var(--mut)}
 </style>
 <div id="home" class="wrap" hidden>
-  <div class="top"><h1 class="serif">Flashcards TRT</h1></div>
-  <div class="mut" id="hdate"></div>
-  <section class="today" aria-label="Hoje">
-    <div class="nums">
-      <div><b id="hrev">0</b><span>revisões</span></div>
-      <div><b id="hnew">0</b><span>novos</span></div>
-      <div><b id="hmin">0</b><span>minutos</span></div>
-    </div>
-    <button class="btn pri" id="goall">Estudar agora</button>
-    <div class="note" id="hstreak"></div>
+  <header class="hd">
+    <div><h1 class="serif" id="hdate"></h1><div class="mut" id="hexam"></div></div>
+    <button class="btn ico" id="goset" aria-label="Ajustes"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+  </header>
+  <section class="hero" aria-label="Hoje"><div><h2 id="htit"></h2><p id="hsub"></p></div><button id="goall"></button></section>
+  <div class="tiles" id="htiles"></div>
+  <section class="panel" aria-label="Acertos e erros">
+    <div class="ph"><h2 class="serif">Acertos e erros</h2><div class="leg"><span><i style="background:var(--ok)"></i>Acertos</span><span><i style="background:var(--err)"></i>Erros</span></div></div>
+    <div class="cw" id="hcw"></div>
+    <button class="lk" id="gostats">Ver painel completo</button>
   </section>
   <div class="tip-inst" id="inst" hidden><span>Instale o app para abrir em tela cheia e usar sem internet.</span><button class="btn pri" id="instb">Instalar</button></div>
   <div id="numd"></div>
   <div id="decks"></div>
-  <div class="foot">
-    <button class="btn" id="gostats">Painel</button>
-    <button class="btn" id="gosearch">Buscar cartão</button>
-    <button class="btn" id="goset">Ajustes</button>
-  </div>
+  <button class="btn" id="gosearch">Buscar cartão</button>
   <div class="note" id="hsync"></div>
 </div>
 
@@ -134,7 +139,7 @@ button{cursor:pointer}
 .seg{display:flex;gap:8px;flex-wrap:wrap}
 .seg button{min-height:52px;min-width:64px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);font-weight:600;padding:0 14px}
 .seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
-input[type=search],input[type=number]{min-height:56px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);padding:0 16px;font-size:max(16px,calc(18px*var(--fs)));width:100%}
+input[type=search],input[type=number],input[type=date]{min-height:56px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);padding:0 16px;font-size:max(16px,calc(18px*var(--fs)));width:100%}
 .res{display:flex;flex-direction:column;gap:10px}
 .res details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
 .res summary{cursor:pointer;font-family:'Source Serif 4',Georgia,serif;font-size:calc(20px*var(--fs));line-height:1.4;min-height:44px}
@@ -156,6 +161,11 @@ input[type=search],input[type=number]{min-height:56px;border-radius:14px;border:
     <label for="npd">Cartões novos por dia</label>
     <input type="number" id="npd" min="0" max="200" step="5" inputmode="numeric">
     <div class="note">Revisões vencidas aparecem sempre, sem limite.</div>
+  </div>
+  <div class="field">
+    <label for="exd">Data da prova</label>
+    <input type="date" id="exd">
+    <div class="note">Aparece na tela inicial como contagem de dias. Deixe em branco para esconder.</div>
   </div>
   <div class="field">
     <label>Aparência</label>
@@ -227,7 +237,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtText = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 const MIN = 60000, DAY = 86400000;
-const S = {cards: [], byId: {}, prog: {}, set: {npd: 20, fs: 1, th: ''}, stats: {}, view: 'home', scope: null, cur: null, shown: false, undo: null, sess: 0, sessTotal: 0, touched: new Set(), num: new Set(), skip: {k: '', ids: []}, per: 7, tab: false, ch: 'a', ready: false};
+const S = {cards: [], byId: {}, prog: {}, set: {npd: 20, fs: 1, th: '', ex: '2027-01-31'}, stats: {}, view: 'home', scope: null, cur: null, shown: false, undo: null, sess: 0, sessTotal: 0, touched: new Set(), num: new Set(), skip: {k: '', ids: []}, per: 7, tab: false, ch: 'a', ready: false};
 const NUM = 'Prazos e números', NUMT = 'Prazos, números e porcentagens', LOCAL = !window.claude;
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 const deckKey = c => hash(c.m + '|' + c.d).toString(36);
@@ -352,36 +362,55 @@ function streakDays() {
   while ((S.stats[dayKey(t)] || {}).r) { n++; t -= DAY; }
   return n;
 }
+const SHORT = {'Direito Processual do Trabalho': 'Processo do Trabalho', 'Direito Processual Civil': 'Processo Civil'};
+function examText() {
+  if (!S.set.ex) return '';
+  const n = Math.round((keyDate(S.set.ex) - keyDate(dayKey(Date.now()))) / DAY);
+  return n > 1 ? 'Faltam ' + n + ' dias para a prova' : n === 1 ? 'A prova é amanhã' : n === 0 ? 'A prova é hoje. Boa prova!' : '';
+}
+function moreNew() {
+  const k = dayKey(Date.now()), d = S.stats[k] = S.stats[k] || {r: 0, n: 0};
+  d.x = Math.max(0, (d.n || 0) - S.set.npd) + 10; saveStats();
+}
+function deckBtn(label, k, attr, all, prio) {
+  const due = k.rev + k.lrn;
+  return '<button class="dk' + (all ? ' all' : '') + '" ' + attr + '><span><span class="n">' + esc(label) + (prio ? '<span class="prio">' + esc(prio) + '</span>' : '') + '</span>' +
+    (k.seen ? '<span class="v">' + (due ? '<b>' + due + ' para revisar</b> · ' : '') + nf(k.seen) + (k.seen === 1 ? ' visto' : ' vistos') + '</span>' : '') + '</span><span class="q">' + nf(k.tot) + '</span></button>';
+}
 function renderHome() {
-  const now = new Date();
-  $('hdate').textContent = now.toLocaleDateString('pt-BR', {weekday: 'long', day: 'numeric', month: 'long'});
-  const all = counts(() => true);
-  const nl = Math.min(all.nw, newLeft());
-  $('hrev').textContent = all.rev + all.lrn;
-  $('hnew').textContent = nl;
-  $('hmin').textContent = Math.ceil(((all.rev + all.lrn) * 10 + nl * 25) / 60);
-  $('goall').disabled = !(all.rev + all.lrn + nl);
-  $('goall').textContent = (all.rev + all.lrn + nl) ? 'Estudar agora' : 'Tudo em dia por hoje';
-  const streak = streakDays();
-  const td = (S.stats[dayKey(Date.now())] || {}).r || 0;
-  $('hstreak').textContent = (td ? 'Hoje você já respondeu ' + td + (td === 1 ? ' cartão' : ' cartões') + '. ' : '') + (streak ? 'Sequência: ' + (streak === 1 ? '1 dia.' : streak + ' dias seguidos.') : 'Comece sua sequência de dias hoje.');
+  $('hdate').textContent = keyDate(dayKey(Date.now())).toLocaleDateString('pt-BR', {weekday: 'long', day: 'numeric', month: 'long'}).replace('-feira', '');
+  $('hexam').textContent = examText(); $('hexam').hidden = !$('hexam').textContent;
+  // hoje
+  const all = counts(() => true), rev = all.rev + all.lrn, nl = Math.min(all.nw, newLeft()), n = rev + nl;
+  const min = Math.max(1, Math.ceil((rev * 10 + nl * 25) / 60));
+  $('htit').textContent = n ? n + (n === 1 ? ' cartão para hoje' : ' cartões para hoje') : 'Tudo em dia por hoje';
+  $('hsub').textContent = n ? [rev && rev + (rev === 1 ? ' revisão' : ' revisões'), nl && nl + (nl === 1 ? ' novo' : ' novos')].filter(Boolean).join(' e ') + ', cerca de ' + min + ' min' : 'As próximas revisões já estão agendadas.';
+  $('goall').textContent = n ? 'Estudar' : 'Mais 10 novos';
+  $('goall').hidden = !n && !all.nw;
+  $('goall').onclick = () => { if (!n) moreNew(); startStudy(null); };
+  // números
+  const {days} = statRows(7), sum = f => days.reduce((t, x) => t + x[f], 0), hoje = S.stats[dayKey(Date.now())] || {}, sq = streakDays();
+  const tile = (v, l) => '<div><b>' + v + '</b><span>' + l + '</span></div>';
+  $('htiles').innerHTML = tile(fmtT(hoje.s || 0), 'estudados hoje') + tile(fmtT(sum('s')), 'em 7 dias') + tile(pctTxt(sum('a'), sum('e')), 'de acerto') + tile(sq + (sq === 1 ? ' dia' : ' dias'), sq === 1 ? 'de sequência' : 'seguidos');
+  // gráfico
+  if (sum('a') + sum('e')) {
+    const wd = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+    const bars = days.map((x, i) => ({...x, lab: i === 6 ? 'hoje' : wd[x.d.getDay()], full: x.d.toLocaleDateString('pt-BR', {weekday: 'short', day: '2-digit', month: '2-digit'})}));
+    requestAnimationFrame(() => drawBars(bars, false, 'hcw', true));
+  } else $('hcw').innerHTML = '<div class="mut">O gráfico aparece assim que você responder o primeiro cartão.</div>';
+  // prazos por ramo
   const inNum = [...new Set(S.cards.filter(c => S.num.has(c.cid)).map(c => c.m))].sort((a, b) => (RAMOS.indexOf(a) + 99) % 99 - (RAMOS.indexOf(b) + 99) % 99);
-  const nb = (label, k, m) => '<button class="deck' + (m === '' ? ' num' : '') + '" data-r="' + esc(m) + '"><span class="n">' + esc(label) + '</span><span class="c"><b>' + (k.rev + k.lrn) + '</b> para revisar · ' + k.nw + ' novos · ' + k.tot + ' no total</span><span class="bar"><i style="width:' + (k.tot ? Math.round(k.seen / k.tot * 100) : 0) + '%"></i></span></button>';
-  $('numd').innerHTML = inNum.length ? '<section class="mat"><header><h2 class="serif">' + NUMT + '</h2></header><div class="g2">' + nb('Todos misturados', counts(c => S.num.has(c.cid)), '') + inNum.map(m => nb(m, counts(c => S.num.has(c.cid) && c.m === m), m)).join('') + '</div></section>' : '';
+  $('numd').innerHTML = inNum.length ? '<section class="mat"><header><h2 class="serif">' + NUMT + '</h2></header><div class="g2">' + deckBtn('Todos misturados', counts(c => S.num.has(c.cid)), 'data-r=""', true) + inNum.map(m => deckBtn(SHORT[m] || m, counts(c => S.num.has(c.cid) && c.m === m), 'data-r="' + esc(m) + '"')).join('') + '</div></section>' : '';
   $('numd').querySelectorAll('button').forEach(b => b.onclick = () => startStudy(b.dataset.r ? {num: true, m: b.dataset.r} : {num: true}));
+  // matérias
   const mats = [];
   for (const c of S.cards) {
     if (c.d === NUM) continue;
     let m = mats.find(x => x.m === c.m); if (!m) mats.push(m = {m: c.m, ds: []});
     if (!m.ds.find(x => x.d === c.d)) m.ds.push({d: c.d, p: c.p});
   }
-  $('decks').innerHTML = mats.map((m, i) => '<section class="mat"><header><h2 class="serif">' + esc(m.m) + '</h2><button data-m="' + i + '">Estudar matéria</button></header>' +
-    m.ds.map((d, j) => {
-      const k = counts(c => c.m === m.m && c.d === d.d);
-      const pct = k.tot ? Math.round(k.seen / k.tot * 100) : 0;
-      return '<button class="deck" data-m="' + i + '" data-d="' + j + '"><span class="n">' + esc(d.d) + (d.p ? '<span class="prio">' + esc(d.p) + '</span>' : '') + '</span>' +
-        '<span class="c"><b>' + (k.rev + k.lrn) + '</b> para revisar · ' + k.nw + ' novos · ' + k.tot + ' no total</span><span class="bar"><i style="width:' + pct + '%"></i></span></button>';
-    }).join('') + '</section>').join('');
+  $('decks').innerHTML = mats.map((m, i) => '<section class="mat"><header><h2 class="serif">' + esc(m.m) + '</h2><button data-m="' + i + '">Estudar tudo</button></header><div class="g2">' +
+    m.ds.map((d, j) => deckBtn(d.d, counts(c => c.m === m.m && c.d === d.d), 'data-m="' + i + '" data-d="' + j + '"', false, d.p)).join('') + '</div></section>').join('');
   $('decks').querySelectorAll('button').forEach(b => b.onclick = () => {
     const m = mats[+b.dataset.m];
     startStudy(b.dataset.d != null ? {m: m.m, d: m.ds[+b.dataset.d].d} : {m: m.m});
@@ -433,7 +462,7 @@ function nextCard() {
       if (nn > newLeft()) { const k = dayKey(Date.now()), d = S.stats[k] = S.stats[k] || {r: 0, n: 0}; d.x = (d.x || 0) + nn - newLeft(); saveStats(); }
       S.sessTotal = S.sess + r.wait; S.skip.ids = S.skip.ids.filter(id => !S.cards.some(c => c.cid === id && inScope(c))); S.undo = null; lsSave(); nextCard();
     };
-    if (r.more) $('dmore').onclick = () => { const k = dayKey(Date.now()), d = S.stats[k] = S.stats[k] || {r: 0, n: 0}; d.x = Math.max(0, (d.n || 0) - S.set.npd) + 10; S.touched = new Set(); S.sessTotal = S.sess + Math.min(10, r.more); saveStats(); nextCard(); };
+    if (r.more) $('dmore').onclick = () => { moreNew(); S.touched = new Set(); S.sessTotal = S.sess + Math.min(10, r.more); saveStats(); nextCard(); };
     return;
   }
   drawCard(); tStart();
@@ -525,8 +554,9 @@ function renderSet() {
   $('fsseg').querySelectorAll('button').forEach(b => b.onclick = () => { S.set.fs = +b.dataset.v; applySet(); renderSet(); saveSet(); });
   $('thseg').innerHTML = TH.map(([v, l]) => '<button aria-pressed="' + (S.set.th === v) + '" data-v="' + v + '">' + l + '</button>').join('');
   $('thseg').querySelectorAll('button').forEach(b => b.onclick = () => { S.set.th = b.dataset.v; applySet(); renderSet(); saveSet(); });
-  $('npd').value = S.set.npd;
+  $('npd').value = S.set.npd; $('exd').value = S.set.ex || '';
 }
+$('exd').addEventListener('change', () => { S.set.ex = $('exd').value; saveSet(); });
 $('npd').addEventListener('change', () => { const v = Math.max(0, Math.min(200, Math.round(+$('npd').value || 0))); S.set.npd = v; $('npd').value = v; saveSet(); });
 
 // ---------- acertos e erros ----------
@@ -535,10 +565,10 @@ const nf = n => n.toLocaleString('pt-BR');
 const pctTxt = (a, e) => a + e ? Math.round(a / (a + e) * 100) + '%' : '–';
 const keyDate = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d, 12); };
 const dm = d => String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
-function statRows() {
+function statRows(per = S.per) {
   const withData = Object.keys(S.stats).filter(k => (S.stats[k].a || 0) + (S.stats[k].e || 0) + (S.stats[k].s || 0)).sort();
   const today = dayKey(Date.now());
-  let n = S.per;
+  let n = per;
   if (!n) n = withData.length ? Math.round((keyDate(today) - keyDate(withData[0])) / DAY) + 1 : 7;
   n = Math.max(7, n);
   const days = [];
@@ -578,25 +608,26 @@ function renderStats() {
   if ($('tabb')) $('tabb').onclick = () => { S.tab = !S.tab; renderStats(); };
   if ($('cw')) requestAnimationFrame(() => drawBars(time ? bars.map(b => ({...b, a: 0, e: 0, v: b.s / 60})) : bars, time));
 }
-function drawBars(bars, time) {
+function drawBars(bars, time, id = 'cw', plain = false) {
   const tot = b => time ? b.v : b.a + b.e;
-  const box = $('cw'); if (!box) return;
-  const fs = Math.round(14 * Math.min(1.25, S.set.fs)), W = Math.max(260, box.clientWidth || 600), H = 250, L = fs * 2.4, B = fs + 14, T = fs + 8;
+  const box = $(id); if (!box) return;
+  const W = Math.max(260, box.clientWidth || 600), fs = Math.min(Math.round(14 * Math.min(1.25, S.set.fs)), plain ? Math.floor(W / bars.length / 2.7) : 99), H = plain ? 210 : 250, L = plain ? 0 : fs * 2.4, B = fs + 14, T = fs + 8;
   const max = Math.max(1, ...bars.map(tot));
   const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000].find(s => max / s <= 4) || Math.ceil(max / 4);
-  const top = Math.max(step, Math.ceil(max / step) * step), y = v => T + (H - T - B) * (1 - v / top), y0 = y(0);
+  const top = plain ? max : Math.max(step, Math.ceil(max / step) * step), y = v => T + (H - T - B) * (1 - v / top), y0 = y(0);
   const slot = (W - L) / bars.length, bw = Math.max(3, Math.min(24, slot * .62));
-  const every = Math.ceil((fs * 4.3) / slot), peak = bars.findIndex(b => tot(b) === max);
+  const every = plain ? 1 : Math.ceil((fs * 4.3) / slot), peak = bars.findIndex(b => tot(b) === max);
   let g = '';
-  for (let v = 0; v <= top; v += step) g += '<line x1="' + L + '" x2="' + W + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="var(--line)" stroke-width="1"/><text x="' + (L - 8) + '" y="' + (y(v) + fs * .35) + '" text-anchor="end" font-size="' + fs + '">' + v + '</text>';
+  if (plain) g += '<line x1="0" x2="' + W + '" y1="' + y0 + '" y2="' + y0 + '" stroke="var(--line)" stroke-width="1"/>';
+  else for (let v = 0; v <= top; v += step) g += '<line x1="' + L + '" x2="' + W + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="var(--line)" stroke-width="1"/><text x="' + (L - 8) + '" y="' + (y(v) + fs * .35) + '" text-anchor="end" font-size="' + fs + '">' + v + '</text>';
   const cap = (x, yt, h, w) => { const r = Math.min(4, h, w / 2); return 'M' + x + ' ' + (yt + h) + 'V' + (yt + r) + 'Q' + x + ' ' + yt + ' ' + (x + r) + ' ' + yt + 'H' + (x + w - r) + 'Q' + (x + w) + ' ' + yt + ' ' + (x + w) + ' ' + (yt + r) + 'V' + (yt + h) + 'Z'; };
   bars.forEach((b, i) => {
     const cx = L + slot * (i + .5), x = cx - bw / 2;
     if (time && b.v) g += '<path d="' + cap(x, y(b.v), y0 - y(b.v), bw) + '" fill="var(--acc)"/>';
     if (b.a) { const h = y0 - y(b.a); g += b.e ? '<rect x="' + x + '" y="' + y(b.a) + '" width="' + bw + '" height="' + h + '" fill="var(--ok)"/>' : '<path d="' + cap(x, y(b.a), h, bw) + '" fill="var(--ok)"/>'; }
     if (b.e) { const h = Math.max(2, y0 - y(b.e) - (b.a ? 2 : 0)); g += '<path d="' + cap(x, y(b.a + b.e), h, bw) + '" fill="var(--err)"/>'; }
-    if (i === peak) g += '<text x="' + cx + '" y="' + (y(tot(b)) - 6) + '" text-anchor="middle" font-size="' + fs + '" style="fill:var(--ink);font-weight:600">' + (time ? fmtT(b.s) : tot(b)) + '</text>';
-    if ((bars.length - 1 - i) % every === 0) g += '<text x="' + Math.min(cx, W - fs * 1.35) + '" y="' + (H - 4) + '" text-anchor="middle" font-size="' + fs + '">' + b.lab + '</text>';
+    if (plain ? tot(b) : i === peak) g += '<text x="' + cx + '" y="' + (y(tot(b)) - 6) + '" text-anchor="middle" font-size="' + fs + '" style="fill:var(--ink);font-weight:600">' + (time ? fmtT(b.s) : tot(b)) + '</text>';
+    if ((bars.length - 1 - i) % every === 0) g += '<text x="' + Math.min(cx, W - fs * 1.35) + '" y="' + (H - 4) + '" text-anchor="middle" font-size="' + fs + '"' + (b.lab === 'hoje' ? ' style="fill:var(--ink);font-weight:700"' : '') + '>' + b.lab + '</text>';
   });
   bars.forEach((b, i) => { g += '<rect class="hit" data-i="' + i + '" tabindex="' + (tot(b) ? 0 : -1) + '" x="' + (L + slot * i) + '" y="' + T + '" width="' + slot + '" height="' + (H - T - B) + '" rx="4" aria-label="' + esc(b.full + ': ' + (time ? fmtT(b.s) : b.a + ' acertos, ' + b.e + ' erros')) + '"/>'; });
   box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" height="' + H + '" role="group" aria-label="' + (time ? 'Minutos de estudo' : 'Acertos e erros') + ' por período">' + g + '</svg><div class="tt" hidden></div>';
@@ -615,7 +646,8 @@ function drawBars(bars, time) {
   box.onpointerleave = e => { if (e.pointerType === 'mouse') on(null); };
 }
 let rzT = null;
-addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { if (S.view === 'stats') renderStats(); }, 150); });
+let rzW = innerWidth;
+addEventListener('resize', () => { if (innerWidth === rzW) return; rzW = innerWidth; clearTimeout(rzT); rzT = setTimeout(() => { if (S.view === 'stats') renderStats(); else if (S.view === 'home') renderHome(); }, 150); });
 
 // ---------- cópia do progresso ----------
 $('bexp').onclick = async () => {
@@ -634,7 +666,7 @@ $('fimp').onchange = async () => {
     const d = JSON.parse(await f.text());
     if (d.app !== 'flashcards-trt' || typeof d.prog !== 'object') throw 0;
     let n = 0;
-    if (d.set && !Object.keys(S.prog).length) { S.set = {npd: d.set.npd ?? S.set.npd, fs: d.set.fs ?? S.set.fs, th: d.set.th ?? S.set.th}; applySet(); renderSet(); saveSet(); }
+    if (d.set && !Object.keys(S.prog).length) { S.set = {npd: d.set.npd ?? S.set.npd, fs: d.set.fs ?? S.set.fs, th: d.set.th ?? S.set.th, ex: d.set.ex ?? S.set.ex}; applySet(); renderSet(); saveSet(); }
     for (const id in d.prog) { const v = d.prog[id], loc = S.prog[id]; if (v && typeof v.s === 'string' && (!loc || (v.t || 0) > (loc.t || 0))) { S.prog[id] = v; saveProg(id, v); n++; } }
     mergeStats(d.stats || {}); saveStats();
     $('bkmsg').textContent = n ? 'Cópia restaurada: ' + n + (n === 1 ? ' cartão atualizado.' : ' cartões atualizados.') : 'Este aparelho já estava em dia com essa cópia.';
@@ -707,13 +739,12 @@ async function pull() {
     if (!loc || !loc.t || (v.t || 0) >= (loc.t || 0)) S.prog[id] = {...v};
   }
   if (ms.exists) { const st = ms.data().stats || {}; mergeStats(st); }
-  if (ss.exists) { const v = ss.data(); S.set = {npd: v.npd ?? 20, fs: v.fs ?? 1, th: v.th ?? ''}; applySet(); }
+  if (ss.exists) { const v = ss.data(); S.set = {npd: v.npd ?? 20, fs: v.fs ?? 1, th: v.th ?? '', ex: v.ex ?? S.set.ex}; applySet(); }
   lsSave();
   return true;
 }
 
 // ---------- navegação ----------
-$('goall').onclick = () => startStudy(null);
 $('gosearch').onclick = () => { show('search'); setTimeout(() => $('q').focus(), 50); };
 $('gostats').onclick = () => { renderStats(); show('stats'); };
 $('goset').onclick = () => { renderSet(); show('settings'); };

@@ -95,12 +95,15 @@ button{cursor:pointer}
 .prog i{display:block;height:100%;background:var(--acc);transition:width .2s}
 .cardv{flex-grow:1;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px 26px;display:flex;flex-direction:column;gap:22px;min-height:calc(48vh)}
 .kind{font-size:calc(15px*var(--fs));font-weight:600;color:var(--mut)}
-.ref{font-weight:600;font-size:calc(18px*var(--fs));line-height:1.35;color:var(--acc);margin:0 0 10px}
+.ref{font-weight:600;font-size:calc(19px*var(--fs));line-height:1.35;color:var(--acc);margin:-12px 0 0;overflow-wrap:break-word}
+.ctx,.rem{margin:0;font-size:calc(18px*var(--fs));line-height:1.45;color:var(--mut);white-space:pre-line;overflow-wrap:break-word}
+.rem{margin-top:-6px}
 .qt{margin:0;font-family:'Source Serif 4',Georgia,serif;font-size:calc(30px*var(--fs));line-height:1.38;white-space:pre-line;overflow-wrap:break-word}
 .qt.long{font-size:calc(26px*var(--fs))}
 .qt b{font-weight:700}
 .hl{color:var(--acc);font-weight:600;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
 .gap{display:inline-block;min-width:3.2em;border-bottom:2.5px solid var(--acc);color:var(--acc);text-align:center;font-weight:600}
+.gap.hint{display:inline;min-width:0;font-family:Inter,system-ui,sans-serif;font-size:.74em;font-weight:600;padding:.12em .5em .16em;border-bottom:0;border-radius:.45em;background:var(--acc-soft);-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .ans{border-top:1px solid var(--line);padding-top:20px;font-family:'Source Serif 4',Georgia,serif;font-size:calc(26px*var(--fs));line-height:1.42;white-space:pre-line;overflow-wrap:break-word}
 .ans b{color:var(--acc)}
 .xtra{font-size:calc(19px*var(--fs));color:var(--mut);white-space:pre-line}
@@ -267,7 +270,7 @@ function renderCloze(q, n, reveal) {
   let m;
   while ((m = re.exec(q))) {
     out += fmtText(q.slice(last, m.index));
-    if (+m[1] === n) out += reveal ? '<span class="hl">' + fmtText(m[2]) + '</span>' : '<span class="gap">' + (m[3] ? esc(m[3]) : '…') + '</span>';
+    if (+m[1] === n) out += reveal ? '<span class="hl">' + fmtText(m[2]) + '</span>' : (m[3] ? '<span class="gap hint">' + esc(m[3]) + '</span>' : '<span class="gap">…</span>');
     else out += fmtText(m[2]);
     last = re.lastIndex;
   }
@@ -474,15 +477,20 @@ function nextCard() {
 function drawCard() {
   const c = S.cur, p = S.prog[c.cid];
   const isNew = !p || p.s === 'new';
-  const kind = (c.t === 'c' ? 'Lacuna' : 'Pergunta') + (isNew ? ' · novo' : '') + ' · ' + (!S.scope || (S.scope.num && !S.scope.m) ? c.m + ' · ' : '') + (c.s || c.d);
+  const kind = (c.t === 'c' ? 'Lacuna' : 'Pergunta') + (isNew ? ' · novo' : '') + (!S.scope || (S.scope.num && !S.scope.m) ? ' · ' + c.m : '');
   const long = plain(c.q).length > 230 ? ' long' : '';
   let h = '<article class="cardv"><div class="kind">' + esc(kind) + '</div>';
-  if (c.ref) h += '<div class="ref">' + esc(c.ref) + (c.rl && (S.shown || !(c.rx || []).includes(c.cn)) ? ' · ' + esc(c.rl) : '') + '</div>';
+  // origem e assunto aparecem antes da resposta; o que entregaria a lacuna só aparece depois
+  const see = k => S.shown || !(c[k] || []).includes(c.cn);
+  const tag = [see('rh') ? c.ref : '', see('rx') ? c.rl : c.r2].filter(Boolean);
+  if (tag.length) h += '<div class="ref">' + tag.map(esc).join(' · ') + '</div>';
+  if (c.cx && see('cl')) h += '<p class="ctx">' + fmtText(c.cx) + '</p>';
   h += '<p class="qt' + long + '">' + (c.t === 'c' ? renderCloze(c.q, c.cn, S.shown) : fmtText(c.q)) + '</p>';
+  if (c.rm && see('rl2')) h += '<p class="rem">' + fmtText(c.rm) + '</p>';
   if (S.shown) {
     if (c.t !== 'c' && c.a) h += '<div class="ans">' + fmtText(c.a) + '</div>';
     if (c.x) h += '<div class="xtra">' + fmtText(c.x) + '</div>';
-    if (c.f) h += '<div class="src">' + esc(c.f) + '</div>';
+    if (c.f && c.f !== c.ref) h += '<div class="src">' + esc(c.f) + '</div>';
   }
   h += '</article>';
   if (!S.shown) h += '<div class="acts"><button class="btn skip" id="bskip">Pular</button><button class="btn pri show" id="bshow">Mostrar resposta</button></div>';
@@ -686,10 +694,10 @@ $('q').addEventListener('input', () => {
   const seen = new Set(), hits = [];
   for (const c of S.cards) {
     if (seen.has(c.id)) continue;
-    if (norm((c.ref || '') + ' ' + (c.rl || '') + ' ' + plain(c.q) + ' ' + (c.a || '') + ' ' + (c.f || '') + ' ' + (c.x || '')).includes(q)) { seen.add(c.id); hits.push(c); }
+    if (norm((c.ref || '') + ' ' + (c.rl || '') + ' ' + plain(c.q) + ' ' + (c.a || '') + ' ' + (c.f || '') + ' ' + (c.x || '') + ' ' + (c.cx || '')).includes(q)) { seen.add(c.id); hits.push(c); }
   }
   $('qn').textContent = hits.length ? hits.length + (hits.length === 1 ? ' cartão' : ' cartões') + (hits.length > 60 ? ' (mostrando 60)' : '') : 'Nenhum cartão encontrado.';
-  $('qres').innerHTML = hits.slice(0, 60).map(c => '<details><summary>' + (c.ref ? '<b>' + esc(c.ref + (c.rl ? ' · ' + c.rl : '')) + '</b><br>' : '') + (c.t === 'c' ? fmtText(c.q.replace(/\{\{c\d+::(.+?)(?:::.+?)?\}\}/g, '[…]')) : fmtText(c.q)) + '</summary><div class="d">' + esc(c.m + ' · ' + c.d) + '</div><div class="b">' + (c.t === 'c' ? renderCloze(c.q, -1, true).replace(/^/, '') : fmtText(c.a || '')) + (c.x ? '\n\n' + fmtText(c.x) : '') + (c.f ? '\n\n' + esc(c.f) : '') + '</div></details>').join('');
+  $('qres').innerHTML = hits.slice(0, 60).map(c => '<details><summary>' + (c.ref || c.rl ? '<b>' + esc([c.ref, c.rl].filter(Boolean).join(' · ')) + '</b><br>' : '') + (c.t === 'c' ? fmtText(c.q.replace(/\{\{c\d+::(.+?)(?:::.+?)?\}\}/g, '[…]')) : fmtText(c.q)) + '</summary><div class="d">' + esc(c.m + ' · ' + c.d) + '</div><div class="b">' + (c.t === 'c' ? renderCloze(c.q, -1, true).replace(/^/, '') : fmtText(c.a || '')) + (c.x ? '\n\n' + fmtText(c.x) : '') + (c.f && c.f !== c.ref ? '\n\n' + esc(c.f) : '') + '</div></details>').join('');
 });
 
 // ---------- salvar ----------

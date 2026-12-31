@@ -95,6 +95,7 @@ button{cursor:pointer}
 .prog i{display:block;height:100%;background:var(--acc);transition:width .2s}
 .cardv{flex-grow:1;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px 26px;display:flex;flex-direction:column;gap:22px;min-height:calc(48vh)}
 .kind{font-size:calc(15px*var(--fs));font-weight:600;color:var(--mut)}
+.ref{font-weight:600;font-size:calc(18px*var(--fs));line-height:1.35;color:var(--acc);margin:0 0 10px}
 .qt{margin:0;font-family:'Source Serif 4',Georgia,serif;font-size:calc(30px*var(--fs));line-height:1.38;white-space:pre-line;overflow-wrap:break-word}
 .qt.long{font-size:calc(26px*var(--fs))}
 .qt b{font-weight:700}
@@ -237,8 +238,9 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtText = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 const MIN = 60000, DAY = 86400000;
-const S = {cards: [], byId: {}, prog: {}, set: {npd: 20, fs: 1, th: '', ex: '2027-01-31'}, stats: {}, view: 'home', scope: null, cur: null, shown: false, undo: null, sess: 0, sessTotal: 0, touched: new Set(), num: new Set(), skip: {k: '', ids: []}, per: 7, tab: false, ch: 'a', ready: false};
+const S = {cards: [], byId: {}, prog: {}, set: {npd: 20, fs: 1, th: '', ex: '2027-01-31'}, stats: {}, view: 'home', scope: null, cur: null, shown: false, undo: null, sess: 0, sessTotal: 0, touched: new Set(), num: new Set(), skip: {k: '', ids: []}, per: 7, tab: false, ch: 'a', ready: false, open: new Set()};
 const NUM = 'Prazos e números', NUMT = 'Prazos, números e porcentagens', LOCAL = !window.claude;
+const CLT = 'CLT artigo por artigo';
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 const deckKey = c => hash(c.m + '|' + c.d).toString(36);
 // nomes antigos (piloto), para o histórico continuar aparecendo na matéria certa
@@ -409,9 +411,11 @@ function renderHome() {
     let m = mats.find(x => x.m === c.m); if (!m) mats.push(m = {m: c.m, ds: []});
     if (!m.ds.find(x => x.d === c.d)) m.ds.push({d: c.d, p: c.p});
   }
-  $('decks').innerHTML = mats.map((m, i) => '<section class="mat"><header><h2 class="serif">' + esc(m.m) + '</h2><button data-m="' + i + '">Estudar tudo</button></header><div class="g2">' +
-    m.ds.map((d, j) => deckBtn(d.d, counts(c => c.m === m.m && c.d === d.d), 'data-m="' + i + '" data-d="' + j + '"', false, d.p)).join('') + '</div></section>').join('');
+  mats.sort((a, b) => (b.m === CLT) - (a.m === CLT));
+  $('decks').innerHTML = mats.map((m, i) => { const big = m.ds.length > 14, all = !big || S.open.has(m.m), ds = all ? m.ds : m.ds.slice(0, 8); return '<section class="mat"><header><h2 class="serif">' + esc(m.m) + '</h2><button data-m="' + i + '">Estudar tudo</button></header><div class="g2">' +
+    ds.map((d, j) => deckBtn(d.d, counts(c => c.m === m.m && c.d === d.d), 'data-m="' + i + '" data-d="' + j + '"', false, d.p)).join('') + '</div>' + (big ? '<button class="lk" data-o="' + i + '" aria-expanded="' + all + '">' + (all ? 'Mostrar só os 8 primeiros' : 'Ver todos os ' + m.ds.length + ' baralhos') + '</button>' : '') + '</section>'; }).join('');
   $('decks').querySelectorAll('button').forEach(b => b.onclick = () => {
+    if (b.dataset.o != null) { const k = mats[+b.dataset.o].m; S.open.has(k) ? S.open.delete(k) : S.open.add(k); const y = scrollY; renderHome(); scrollTo(0, y); return; }
     const m = mats[+b.dataset.m];
     startStudy(b.dataset.d != null ? {m: m.m, d: m.ds[+b.dataset.d].d} : {m: m.m});
   });
@@ -473,6 +477,7 @@ function drawCard() {
   const kind = (c.t === 'c' ? 'Lacuna' : 'Pergunta') + (isNew ? ' · novo' : '') + ' · ' + (!S.scope || (S.scope.num && !S.scope.m) ? c.m + ' · ' : '') + (c.s || c.d);
   const long = plain(c.q).length > 230 ? ' long' : '';
   let h = '<article class="cardv"><div class="kind">' + esc(kind) + '</div>';
+  if (c.ref) h += '<div class="ref">' + esc(c.ref) + (c.rl && (S.shown || !(c.rx || []).includes(c.cn)) ? ' · ' + esc(c.rl) : '') + '</div>';
   h += '<p class="qt' + long + '">' + (c.t === 'c' ? renderCloze(c.q, c.cn, S.shown) : fmtText(c.q)) + '</p>';
   if (S.shown) {
     if (c.t !== 'c' && c.a) h += '<div class="ans">' + fmtText(c.a) + '</div>';
@@ -681,10 +686,10 @@ $('q').addEventListener('input', () => {
   const seen = new Set(), hits = [];
   for (const c of S.cards) {
     if (seen.has(c.id)) continue;
-    if (norm(plain(c.q) + ' ' + (c.a || '') + ' ' + (c.f || '') + ' ' + (c.x || '')).includes(q)) { seen.add(c.id); hits.push(c); }
+    if (norm((c.ref || '') + ' ' + (c.rl || '') + ' ' + plain(c.q) + ' ' + (c.a || '') + ' ' + (c.f || '') + ' ' + (c.x || '')).includes(q)) { seen.add(c.id); hits.push(c); }
   }
   $('qn').textContent = hits.length ? hits.length + (hits.length === 1 ? ' cartão' : ' cartões') + (hits.length > 60 ? ' (mostrando 60)' : '') : 'Nenhum cartão encontrado.';
-  $('qres').innerHTML = hits.slice(0, 60).map(c => '<details><summary>' + (c.t === 'c' ? fmtText(c.q.replace(/\{\{c\d+::(.+?)(?:::.+?)?\}\}/g, '[…]')) : fmtText(c.q)) + '</summary><div class="d">' + esc(c.m + ' · ' + c.d) + '</div><div class="b">' + (c.t === 'c' ? renderCloze(c.q, -1, true).replace(/^/, '') : fmtText(c.a || '')) + (c.x ? '\n\n' + fmtText(c.x) : '') + (c.f ? '\n\n' + esc(c.f) : '') + '</div></details>').join('');
+  $('qres').innerHTML = hits.slice(0, 60).map(c => '<details><summary>' + (c.ref ? '<b>' + esc(c.ref + (c.rl ? ' · ' + c.rl : '')) + '</b><br>' : '') + (c.t === 'c' ? fmtText(c.q.replace(/\{\{c\d+::(.+?)(?:::.+?)?\}\}/g, '[…]')) : fmtText(c.q)) + '</summary><div class="d">' + esc(c.m + ' · ' + c.d) + '</div><div class="b">' + (c.t === 'c' ? renderCloze(c.q, -1, true).replace(/^/, '') : fmtText(c.a || '')) + (c.x ? '\n\n' + fmtText(c.x) : '') + (c.f ? '\n\n' + esc(c.f) : '') + '</div></details>').join('');
 });
 
 // ---------- salvar ----------

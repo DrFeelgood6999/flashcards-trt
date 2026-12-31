@@ -55,9 +55,9 @@ button{cursor:pointer}
 .prio{font-size:calc(14px*var(--fs));font-weight:600;color:var(--acc);background:var(--acc-soft);border-radius:10px;padding:2px 8px;margin-left:6px;white-space:nowrap}
 .foot{display:flex;gap:10px;flex-wrap:wrap}
 .foot .btn{flex:1 1 140px}
-.deck.num{border:1.5px solid var(--acc);background:var(--acc-soft);padding:20px}
-.deck.num .n{font-family:'Source Serif 4',Georgia,serif;font-size:calc(25px*var(--fs));font-weight:700}
+.deck.num{border:1.5px solid var(--acc);background:var(--acc-soft)}
 .deck.num .bar{background:var(--card)}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
 .tip-inst{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .tip-inst span{flex:1 1 200px}
 .note{font-size:calc(15px*var(--fs));color:var(--mut)}
@@ -78,7 +78,7 @@ button{cursor:pointer}
   <div id="numd"></div>
   <div id="decks"></div>
   <div class="foot">
-    <button class="btn" id="gostats">Acertos e erros</button>
+    <button class="btn" id="gostats">Painel</button>
     <button class="btn" id="gosearch">Buscar cartão</button>
     <button class="btn" id="goset">Ajustes</button>
   </div>
@@ -171,9 +171,10 @@ input[type=search],input[type=number]{min-height:56px;border-radius:14px;border:
 </div>
 
 <style>
-.hero{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:flex-end}
-.hero .big{font-family:'Source Serif 4',Georgia,serif;font-size:calc(60px*var(--fs));line-height:1;font-weight:600}
-.hero .lab{color:var(--mut);font-size:calc(17px*var(--fs))}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(calc(150px*var(--fs)),1fr));gap:12px}
+.tiles div{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 18px}
+.tiles b{display:block;font-family:'Source Serif 4',Georgia,serif;font-size:calc(34px*var(--fs));line-height:1.1;font-weight:600}
+.tiles span{color:var(--mut);font-size:calc(16px*var(--fs))}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:16px}
 .panel h2{margin:0;font-size:calc(23px*var(--fs))}
 .leg{display:flex;gap:18px;flex-wrap:wrap;font-size:calc(16px*var(--fs));color:var(--mut)}
@@ -202,7 +203,7 @@ input[type=search],input[type=number]{min-height:56px;border-radius:14px;border:
 <div id="stats" class="wrap" hidden>
   <div class="top">
     <button class="btn ico" data-home aria-label="Voltar"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <div class="t">Acertos e erros</div>
+    <div class="t">Painel</div>
   </div>
   <div class="seg" id="pseg" role="group" aria-label="Período"></div>
   <div id="stbody" style="display:flex;flex-direction:column;gap:18px"></div>
@@ -226,10 +227,13 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtText = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 const MIN = 60000, DAY = 86400000;
-const S = {cards: [], byId: {}, prog: {}, set: {npd: 20, fs: 1, th: ''}, stats: {}, view: 'home', scope: null, cur: null, shown: false, undo: null, sess: 0, sessTotal: 0, touched: new Set(), num: new Set(), skip: {k: '', ids: []}, per: 7, tab: false};
-const NUM = 'Prazos e números', LOCAL = !window.claude;
+const S = {cards: [], byId: {}, prog: {}, set: {npd: 20, fs: 1, th: ''}, stats: {}, view: 'home', scope: null, cur: null, shown: false, undo: null, sess: 0, sessTotal: 0, touched: new Set(), num: new Set(), skip: {k: '', ids: []}, per: 7, tab: false, ch: 'a', ready: false};
+const NUM = 'Prazos e números', NUMT = 'Prazos, números e porcentagens', LOCAL = !window.claude;
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 const deckKey = c => hash(c.m + '|' + c.d).toString(36);
+// nomes antigos (piloto), para o histórico continuar aparecendo na matéria certa
+const OLD = {'Direito Constitucional': ['Constitucional|Prazos e números', 'Constitucional|Direitos dos trabalhadores (arts. 7º a 11)', 'Constitucional|Justiça do Trabalho'], 'Direito Administrativo': ['Lei 8.112|Prazos e números', 'Lei 8.112|Ingresso, provimento e deslocamentos', 'Lei 8.112|Direitos e vantagens', 'Lei 8.112|Regime disciplinar e PAD']};
+const RAMOS = ['Direito do Trabalho', 'Direito Processual do Trabalho', 'Direito Constitucional', 'Direito Administrativo', 'Direito Processual Civil', 'Direito Civil', 'Legislação do TRT4'];
 let db = null, uid = null;
 
 // ---------- dias (virada às 4h) ----------
@@ -296,7 +300,7 @@ function fmtIvl(st) {
 }
 
 // ---------- filas ----------
-const inScope = c => !S.scope || (S.scope.num ? S.num.has(c.cid) : S.scope.d ? c.m === S.scope.m && c.d === S.scope.d : c.m === S.scope.m);
+const inScope = c => !S.scope || (S.scope.num ? S.num.has(c.cid) && (!S.scope.m || c.m === S.scope.m) : S.scope.d ? c.m === S.scope.m && c.d === S.scope.d : c.m === S.scope.m);
 const newLeft = () => { const d = S.stats[dayKey(Date.now())] || {}; return Math.max(0, S.set.npd + (d.x || 0) - (d.n || 0)); };
 const skipped = () => { const k = dayKey(Date.now()); if (S.skip.k !== k) S.skip = {k, ids: []}; return S.skip.ids; };
 function counts(filter) {
@@ -342,6 +346,12 @@ function show(v) {
   window.scrollTo(0, 0);
   snap();
 }
+function streakDays() {
+  let n = 0, t = Date.now();
+  if (!(S.stats[dayKey(t)] || {}).r) t -= DAY;
+  while ((S.stats[dayKey(t)] || {}).r) { n++; t -= DAY; }
+  return n;
+}
 function renderHome() {
   const now = new Date();
   $('hdate').textContent = now.toLocaleDateString('pt-BR', {weekday: 'long', day: 'numeric', month: 'long'});
@@ -352,14 +362,13 @@ function renderHome() {
   $('hmin').textContent = Math.ceil(((all.rev + all.lrn) * 10 + nl * 25) / 60);
   $('goall').disabled = !(all.rev + all.lrn + nl);
   $('goall').textContent = (all.rev + all.lrn + nl) ? 'Estudar agora' : 'Tudo em dia por hoje';
-  let streak = 0, t = Date.now();
-  if (!(S.stats[dayKey(t)] || {}).r) t -= DAY;
-  while ((S.stats[dayKey(t)] || {}).r) { streak++; t -= DAY; }
+  const streak = streakDays();
   const td = (S.stats[dayKey(Date.now())] || {}).r || 0;
   $('hstreak').textContent = (td ? 'Hoje você já respondeu ' + td + (td === 1 ? ' cartão' : ' cartões') + '. ' : '') + (streak ? 'Sequência: ' + (streak === 1 ? '1 dia.' : streak + ' dias seguidos.') : 'Comece sua sequência de dias hoje.');
-  const kn = counts(c => S.num.has(c.cid));
-  $('numd').innerHTML = kn.tot ? '<button class="deck num" id="gonum"><span class="n">' + NUM + '</span><span class="c">Só prazos, porcentagens, anos e quantidades, com todas as matérias misturadas.</span><span class="c"><b>' + (kn.rev + kn.lrn) + '</b> para revisar · ' + kn.nw + ' novos · ' + kn.tot + ' no total</span><span class="bar"><i style="width:' + Math.round(kn.seen / kn.tot * 100) + '%"></i></span></button>' : '';
-  if (kn.tot) $('gonum').onclick = () => startStudy({num: true});
+  const inNum = [...new Set(S.cards.filter(c => S.num.has(c.cid)).map(c => c.m))].sort((a, b) => (RAMOS.indexOf(a) + 99) % 99 - (RAMOS.indexOf(b) + 99) % 99);
+  const nb = (label, k, m) => '<button class="deck' + (m === '' ? ' num' : '') + '" data-r="' + esc(m) + '"><span class="n">' + esc(label) + '</span><span class="c"><b>' + (k.rev + k.lrn) + '</b> para revisar · ' + k.nw + ' novos · ' + k.tot + ' no total</span><span class="bar"><i style="width:' + (k.tot ? Math.round(k.seen / k.tot * 100) : 0) + '%"></i></span></button>';
+  $('numd').innerHTML = inNum.length ? '<section class="mat"><header><h2 class="serif">' + NUMT + '</h2></header><div class="g2">' + nb('Todos misturados', counts(c => S.num.has(c.cid)), '') + inNum.map(m => nb(m, counts(c => S.num.has(c.cid) && c.m === m), m)).join('') + '</div></section>' : '';
+  $('numd').querySelectorAll('button').forEach(b => b.onclick = () => startStudy(b.dataset.r ? {num: true, m: b.dataset.r} : {num: true}));
   const mats = [];
   for (const c of S.cards) {
     if (c.d === NUM) continue;
@@ -379,11 +388,24 @@ function renderHome() {
   });
   $('decks').style.cssText = 'display:flex;flex-direction:column;gap:22px';
 }
+// ---------- tempo de estudo (só com o cartão na tela; no máximo 2 min por cartão) ----------
+const T = {on: 0, acc: 0};
+const tStart = () => { T.acc = 0; T.on = S.view === 'study' && S.cur && document.visibilityState === 'visible' ? Date.now() : 0; };
+function tTake() {
+  if (T.on) { T.acc += Date.now() - T.on; T.on = 0; }
+  const n = Math.min(120, Math.round(T.acc / 1000)); T.acc = 0;
+  if (n < 1) return;
+  const k = dayKey(Date.now()), d = S.stats[k] = S.stats[k] || {r: 0, n: 0};
+  d.s = (d.s || 0) + n; saveStats();
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { tTake(); lsNow(); } else tStart(); });
+addEventListener('pagehide', () => { tTake(); lsNow(); });
+const fmtT = n => { const m = Math.round(n / 60); return n && m < 1 ? '1 min' : m < 60 ? m + ' min' : Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0'); };
 function startStudy(scope) {
   S.scope = scope; S.sess = 0; S.touched = new Set(); S.undo = null; S.shown = false; S.cur = null;
   const k = counts(c => inScope(c));
   S.sessTotal = k.rev + k.lrn + Math.min(k.nw, newLeft());
-  $('stitle').textContent = scope ? scope.num ? NUM : (scope.d ? scope.m + ' · ' + scope.d : scope.m) : 'Todas as matérias';
+  $('stitle').textContent = scope ? scope.num ? (scope.m ? 'Prazos · ' + scope.m : NUMT) : (scope.d ? scope.m + ' · ' + scope.d : scope.m) : 'Todas as matérias';
   show('study'); nextCard();
 }
 let waitTimer = null;
@@ -414,12 +436,12 @@ function nextCard() {
     if (r.more) $('dmore').onclick = () => { const k = dayKey(Date.now()), d = S.stats[k] = S.stats[k] || {r: 0, n: 0}; d.x = Math.max(0, (d.n || 0) - S.set.npd) + 10; S.touched = new Set(); S.sessTotal = S.sess + Math.min(10, r.more); saveStats(); nextCard(); };
     return;
   }
-  drawCard();
+  drawCard(); tStart();
 }
 function drawCard() {
   const c = S.cur, p = S.prog[c.cid];
   const isNew = !p || p.s === 'new';
-  const kind = (c.t === 'c' ? 'Lacuna' : 'Pergunta') + (isNew ? ' · novo' : '') + ' · ' + (!S.scope || S.scope.num ? c.m + ' · ' : '') + (c.s || c.d);
+  const kind = (c.t === 'c' ? 'Lacuna' : 'Pergunta') + (isNew ? ' · novo' : '') + ' · ' + (!S.scope || (S.scope.num && !S.scope.m) ? c.m + ' · ' : '') + (c.s || c.d);
   const long = plain(c.q).length > 230 ? ' long' : '';
   let h = '<article class="cardv"><div class="kind">' + esc(kind) + '</div>';
   h += '<p class="qt' + long + '">' + (c.t === 'c' ? renderCloze(c.q, c.cn, S.shown) : fmtText(c.q)) + '</p>';
@@ -443,6 +465,7 @@ function drawCard() {
 function reveal() { S.shown = true; drawCard(); }
 function skip() {
   const c = S.cur; if (!c) return;
+  tTake();
   const p = S.prog[c.cid];
   skipped().push(c.cid);
   const drop = p && p.s !== 'new' ? 1 : 0;
@@ -456,6 +479,7 @@ function tally(day, c, e, d) {
   day.d = day.d || {}; const v = day.d[k] = day.d[k] || [0, 0]; v[i] = Math.max(0, v[i] + d);
 }
 function answer(e) {
+  tTake();
   const c = S.cur, prev = S.prog[c.cid], wasNew = !prev || prev.s === 'new';
   const st = next(prev, e); st.t = Date.now();
   const k = dayKey(Date.now());
@@ -474,9 +498,9 @@ function undo() {
     S.skip.ids = S.skip.ids.filter(id => id !== u.cid); S.sessTotal += u.drop; S.undo = null; clearTimeout(waitTimer);
     S.cur = S.cards.find(x => x.cid === u.cid); S.shown = u.shown; $('sundo').hidden = true;
     $('scount').textContent = S.sess + 1 + '/' + Math.max(S.sessTotal, S.sess + 1);
-    lsSave(); drawCard(); return;
+    lsSave(); drawCard(); tStart(); return;
   }
-  clearTimeout(waitTimer);
+  tTake(); clearTimeout(waitTimer);
   if (u.prev) S.prog[u.cid] = u.prev; else delete S.prog[u.cid];
   const day = S.stats[u.k]; if (day) { day.r = Math.max(0, day.r - 1); if (u.wasNew) day.n = Math.max(0, day.n - 1); tally(day, S.cards.find(x => x.cid === u.cid), u.e, -1); }
   S.sess = Math.max(0, S.sess - 1);
@@ -485,9 +509,9 @@ function undo() {
   S.cur = S.cards.find(x => x.cid === u.cid); S.shown = true;
   $('sundo').hidden = true;
   $('scount').textContent = S.sess + 1 + '/' + Math.max(S.sessTotal, S.sess + 1);
-  drawCard();
+  drawCard(); tStart();
 }
-function goHome() { clearTimeout(waitTimer); renderHome(); show('home'); }
+function goHome() { if (S.view === 'study') tTake(); clearTimeout(waitTimer); renderHome(); show('home'); }
 
 // ---------- ajustes ----------
 const FS = [[0.9, 'A−'], [1, 'Normal'], [1.15, 'Grande'], [1.3, 'Maior'], [1.45, 'Enorme']];
@@ -512,17 +536,17 @@ const pctTxt = (a, e) => a + e ? Math.round(a / (a + e) * 100) + '%' : '–';
 const keyDate = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d, 12); };
 const dm = d => String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
 function statRows() {
-  const withData = Object.keys(S.stats).filter(k => (S.stats[k].a || 0) + (S.stats[k].e || 0)).sort();
+  const withData = Object.keys(S.stats).filter(k => (S.stats[k].a || 0) + (S.stats[k].e || 0) + (S.stats[k].s || 0)).sort();
   const today = dayKey(Date.now());
   let n = S.per;
   if (!n) n = withData.length ? Math.round((keyDate(today) - keyDate(withData[0])) / DAY) + 1 : 7;
   n = Math.max(7, n);
   const days = [];
-  for (let i = n - 1; i >= 0; i--) { const d = keyDate(today); d.setDate(d.getDate() - i); const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); const v = S.stats[k] || {}; days.push({d, a: v.a || 0, e: v.e || 0, by: v.d || {}}); }
+  for (let i = n - 1; i >= 0; i--) { const d = keyDate(today); d.setDate(d.getDate() - i); const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); const v = S.stats[k] || {}; days.push({d, a: v.a || 0, e: v.e || 0, s: v.s || 0, by: v.d || {}}); }
   let bars = days.map(x => ({...x, lab: dm(x.d), full: x.d.toLocaleDateString('pt-BR', {weekday: 'short', day: '2-digit', month: '2-digit'})}));
   if (n > 45) { // junta por semana
     bars = [];
-    for (let i = days.length; i > 0; i -= 7) { const w = days.slice(Math.max(0, i - 7), i); bars.unshift({a: w.reduce((t, x) => t + x.a, 0), e: w.reduce((t, x) => t + x.e, 0), lab: dm(w[0].d), full: dm(w[0].d) + ' a ' + dm(w[w.length - 1].d)}); }
+    for (let i = days.length; i > 0; i -= 7) { const w = days.slice(Math.max(0, i - 7), i); bars.unshift({a: w.reduce((t, x) => t + x.a, 0), e: w.reduce((t, x) => t + x.e, 0), s: w.reduce((t, x) => t + x.s, 0), lab: dm(w[0].d), full: dm(w[0].d) + ' a ' + dm(w[w.length - 1].d)}); }
   }
   return {days, bars, week: n > 45};
 }
@@ -530,56 +554,62 @@ function renderStats() {
   $('pseg').innerHTML = PER.map(([v, l]) => '<button aria-pressed="' + (S.per === v) + '" data-v="' + v + '">' + l + '</button>').join('');
   $('pseg').querySelectorAll('button').forEach(b => b.onclick = () => { S.per = +b.dataset.v; renderStats(); });
   const {days, bars, week} = statRows();
-  const A = days.reduce((t, x) => t + x.a, 0), E = days.reduce((t, x) => t + x.e, 0);
-  if (!(A + E)) {
-    $('stbody').innerHTML = '<div class="panel"><h2 class="serif">Ainda sem respostas neste período</h2><div class="mut">O gráfico aparece assim que você responder o primeiro cartão. “Errei” conta como erro; Difícil, Bom e Fácil contam como acerto. Cartões pulados não entram.</div></div>';
-    return;
-  }
-  const names = {}; for (const c of S.cards) names[deckKey(c)] = {m: c.m, d: c.d};
+  const A = days.reduce((t, x) => t + x.a, 0), E = days.reduce((t, x) => t + x.e, 0), SEC = days.reduce((t, x) => t + x.s, 0), hoje = S.stats[dayKey(Date.now())] || {};
+  const names = {}; for (const c of S.cards) names[deckKey(c)] = c.m;
+  for (const m in OLD) for (const o of OLD[m]) names[hash(o).toString(36)] = m;
   const ms = {};
-  for (const x of days) for (const k in x.by) { const nm = names[k]; if (!nm) continue; const o = ms[nm.m] = ms[nm.m] || {a: 0, e: 0}; o.a += x.by[k][0]; o.e += x.by[k][1]; }
+  for (const x of days) for (const k in x.by) { const nm = names[k]; if (!nm) continue; const o = ms[nm] = ms[nm] || {a: 0, e: 0}; o.a += x.by[k][0]; o.e += x.by[k][1]; }
   const ml = Object.entries(ms).filter(([, v]) => v.a + v.e).sort((p, q) => p[1].a / (p[1].a + p[1].e) - q[1].a / (q[1].a + q[1].e));
-  const studied = days.filter(x => x.a + x.e).length;
-  $('stbody').innerHTML =
-    '<div class="panel"><div class="hero"><div><div class="big">' + pctTxt(A, E) + '</div><div class="lab">de acerto</div></div><div class="lab">' + nf(A) + (A === 1 ? ' acerto' : ' acertos') + ' e ' + nf(E) + (E === 1 ? ' erro' : ' erros') + '<br>em ' + studied + (studied === 1 ? ' dia de estudo' : ' dias de estudo') + '</div></div></div>' +
-    '<div class="panel"><h2 class="serif">Respostas por ' + (week ? 'semana' : 'dia') + '</h2>' + (S.tab ? '' : '<div class="leg"><span><i style="background:var(--ok)"></i>Acertos</span><span><i style="background:var(--err)"></i>Erros</span></div>') +
-    (S.tab ? '<div class="tw"><table><thead><tr><th>' + (week ? 'Semana' : 'Dia') + '</th><th>Acertos</th><th>Erros</th><th>% de acerto</th></tr></thead><tbody>' + bars.filter(b => b.a + b.e).reverse().map(b => '<tr><td>' + esc(b.full) + '</td><td>' + b.a + '</td><td>' + b.e + '</td><td>' + pctTxt(b.a, b.e) + '</td></tr>').join('') + '</tbody></table></div>' : '<div class="cw" id="cw"></div>') +
-    '<button class="lk" id="tabb">' + (S.tab ? 'Ver em gráfico' : 'Ver em tabela') + '</button></div>' +
-    '<div class="panel"><h2 class="serif">Por matéria</h2><div class="note">Da menor para a maior porcentagem de acerto.</div><div class="ml">' + ml.map(([m, v]) => '<div><div class="h"><span>' + esc(m) + '</span><b>' + pctTxt(v.a, v.e) + '</b></div><div class="sb" aria-hidden="true">' + (v.a ? '<i style="flex:' + v.a + ' 1 0;background:var(--ok)"></i>' : '') + (v.e ? '<i style="flex:' + v.e + ' 1 0;background:var(--err)"></i>' : '') + '</div><div class="s">' + nf(v.a) + (v.a === 1 ? ' acerto' : ' acertos') + ' · ' + nf(v.e) + (v.e === 1 ? ' erro' : ' erros') + '</div></div>').join('') + '</div></div>' +
-    '<div class="note">“Errei” conta como erro; Difícil, Bom e Fácil contam como acerto. Cartões pulados não entram.</div>';
-  $('tabb').onclick = () => { S.tab = !S.tab; renderStats(); };
-  if (!S.tab) requestAnimationFrame(() => drawBars(bars));
+  const sq = streakDays(), tile = (v, l) => '<div><b>' + v + '</b><span>' + l + '</span></div>';
+  const time = S.ch === 't', per = S.per ? 'em ' + S.per + ' dias' : 'no total';
+  let h = '<div class="tiles">' + tile(fmtT(hoje.s || 0), 'de estudo hoje') + tile(fmtT(SEC), per) + tile(pctTxt(A, E), 'de acerto') + tile(sq + (sq === 1 ? ' dia' : ' dias'), sq === 1 ? 'de sequência' : 'seguidos') + '</div>';
+  h += '<div class="panel"><div class="seg" id="chseg" role="group" aria-label="Gráfico"><button aria-pressed="' + !time + '" data-v="a">Acertos e erros</button><button aria-pressed="' + time + '" data-v="t">Tempo</button></div>';
+  if (time ? !SEC : !(A + E)) h += '<div class="mut">' + (time ? 'O tempo começa a contar no próximo cartão que você estudar.' : 'O gráfico aparece assim que você responder o primeiro cartão deste período.') + '</div></div>';
+  else {
+    h += '<h2 class="serif">' + (time ? 'Tempo' : 'Respostas') + ' por ' + (week ? 'semana' : 'dia') + '</h2>';
+    if (S.tab) h += '<div class="tw"><table><thead><tr><th>' + (week ? 'Semana' : 'Dia') + '</th><th>Tempo</th><th>Acertos</th><th>Erros</th><th>% de acerto</th></tr></thead><tbody>' + bars.filter(b => b.a + b.e + b.s).reverse().map(b => '<tr><td>' + esc(b.full) + '</td><td>' + fmtT(b.s) + '</td><td>' + nf(b.a) + '</td><td>' + nf(b.e) + '</td><td>' + pctTxt(b.a, b.e) + '</td></tr>').join('') + '</tbody></table></div>';
+    else h += (time ? '' : '<div class="leg"><span><i style="background:var(--ok)"></i>Acertos: ' + nf(A) + '</span><span><i style="background:var(--err)"></i>Erros: ' + nf(E) + '</span></div>') + '<div class="cw" id="cw"></div>';
+    h += '<button class="lk" id="tabb">' + (S.tab ? 'Ver em gráfico' : 'Ver em tabela') + '</button></div>';
+  }
+  if (ml.length) h += '<div class="panel"><h2 class="serif">Por matéria</h2><div class="note">Da menor para a maior porcentagem de acerto.</div><div class="ml">' + ml.map(([m, v]) => '<div><div class="h"><span>' + esc(m) + '</span><b>' + pctTxt(v.a, v.e) + '</b></div><div class="sb" aria-hidden="true">' + (v.a ? '<i style="flex:' + v.a + ' 1 0;background:var(--ok)"></i>' : '') + (v.e ? '<i style="flex:' + v.e + ' 1 0;background:var(--err)"></i>' : '') + '</div><div class="s">' + nf(v.a) + (v.a === 1 ? ' acerto' : ' acertos') + ' · ' + nf(v.e) + (v.e === 1 ? ' erro' : ' erros') + '</div></div>').join('') + '</div></div>';
+  h += '<div class="note">“Errei” conta como erro; Difícil, Bom e Fácil contam como acerto. Cartões pulados não entram nos acertos nem nos erros. O tempo só corre com um cartão na tela, até 2 minutos por cartão.</div>';
+  $('stbody').innerHTML = h;
+  $('chseg').querySelectorAll('button').forEach(b => b.onclick = () => { S.ch = b.dataset.v; renderStats(); });
+  if ($('tabb')) $('tabb').onclick = () => { S.tab = !S.tab; renderStats(); };
+  if ($('cw')) requestAnimationFrame(() => drawBars(time ? bars.map(b => ({...b, a: 0, e: 0, v: b.s / 60})) : bars, time));
 }
-function drawBars(bars) {
+function drawBars(bars, time) {
+  const tot = b => time ? b.v : b.a + b.e;
   const box = $('cw'); if (!box) return;
   const fs = Math.round(14 * Math.min(1.25, S.set.fs)), W = Math.max(260, box.clientWidth || 600), H = 250, L = fs * 2.4, B = fs + 14, T = fs + 8;
-  const max = Math.max(...bars.map(b => b.a + b.e));
+  const max = Math.max(1, ...bars.map(tot));
   const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000].find(s => max / s <= 4) || Math.ceil(max / 4);
   const top = Math.max(step, Math.ceil(max / step) * step), y = v => T + (H - T - B) * (1 - v / top), y0 = y(0);
   const slot = (W - L) / bars.length, bw = Math.max(3, Math.min(24, slot * .62));
-  const every = Math.ceil((fs * 4.3) / slot), peak = bars.findIndex(b => b.a + b.e === max);
+  const every = Math.ceil((fs * 4.3) / slot), peak = bars.findIndex(b => tot(b) === max);
   let g = '';
   for (let v = 0; v <= top; v += step) g += '<line x1="' + L + '" x2="' + W + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="var(--line)" stroke-width="1"/><text x="' + (L - 8) + '" y="' + (y(v) + fs * .35) + '" text-anchor="end" font-size="' + fs + '">' + v + '</text>';
   const cap = (x, yt, h, w) => { const r = Math.min(4, h, w / 2); return 'M' + x + ' ' + (yt + h) + 'V' + (yt + r) + 'Q' + x + ' ' + yt + ' ' + (x + r) + ' ' + yt + 'H' + (x + w - r) + 'Q' + (x + w) + ' ' + yt + ' ' + (x + w) + ' ' + (yt + r) + 'V' + (yt + h) + 'Z'; };
   bars.forEach((b, i) => {
     const cx = L + slot * (i + .5), x = cx - bw / 2;
+    if (time && b.v) g += '<path d="' + cap(x, y(b.v), y0 - y(b.v), bw) + '" fill="var(--acc)"/>';
     if (b.a) { const h = y0 - y(b.a); g += b.e ? '<rect x="' + x + '" y="' + y(b.a) + '" width="' + bw + '" height="' + h + '" fill="var(--ok)"/>' : '<path d="' + cap(x, y(b.a), h, bw) + '" fill="var(--ok)"/>'; }
     if (b.e) { const h = Math.max(2, y0 - y(b.e) - (b.a ? 2 : 0)); g += '<path d="' + cap(x, y(b.a + b.e), h, bw) + '" fill="var(--err)"/>'; }
-    if (i === peak) g += '<text x="' + cx + '" y="' + (y(b.a + b.e) - 6) + '" text-anchor="middle" font-size="' + fs + '" style="fill:var(--ink);font-weight:600">' + (b.a + b.e) + '</text>';
+    if (i === peak) g += '<text x="' + cx + '" y="' + (y(tot(b)) - 6) + '" text-anchor="middle" font-size="' + fs + '" style="fill:var(--ink);font-weight:600">' + (time ? fmtT(b.s) : tot(b)) + '</text>';
     if ((bars.length - 1 - i) % every === 0) g += '<text x="' + Math.min(cx, W - fs * 1.35) + '" y="' + (H - 4) + '" text-anchor="middle" font-size="' + fs + '">' + b.lab + '</text>';
   });
-  bars.forEach((b, i) => { g += '<rect class="hit" data-i="' + i + '" tabindex="' + (b.a + b.e ? 0 : -1) + '" x="' + (L + slot * i) + '" y="' + T + '" width="' + slot + '" height="' + (H - T - B) + '" rx="4" aria-label="' + esc(b.full + ': ' + b.a + ' acertos, ' + b.e + ' erros') + '"/>'; });
-  box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" height="' + H + '" role="group" aria-label="Acertos e erros por período">' + g + '</svg><div class="tt" hidden></div>';
+  bars.forEach((b, i) => { g += '<rect class="hit" data-i="' + i + '" tabindex="' + (tot(b) ? 0 : -1) + '" x="' + (L + slot * i) + '" y="' + T + '" width="' + slot + '" height="' + (H - T - B) + '" rx="4" aria-label="' + esc(b.full + ': ' + (time ? fmtT(b.s) : b.a + ' acertos, ' + b.e + ' erros')) + '"/>'; });
+  box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" height="' + H + '" role="group" aria-label="' + (time ? 'Minutos de estudo' : 'Acertos e erros') + ' por período">' + g + '</svg><div class="tt" hidden></div>';
   const tt = box.querySelector('.tt'), hits = [...box.querySelectorAll('.hit')];
   const on = el => {
     hits.forEach(h => h.classList.toggle('on', h === el));
     if (!el) { tt.hidden = true; return; }
     const i = +el.dataset.i, b = bars[i];
-    tt.innerHTML = '<b>' + esc(b.full) + '</b>' + (b.a + b.e ? b.a + (b.a === 1 ? ' acerto' : ' acertos') + '<br>' + b.e + (b.e === 1 ? ' erro' : ' erros') + '<br>' + pctTxt(b.a, b.e) + ' de acerto' : 'Sem respostas');
+    tt.innerHTML = '<b>' + esc(b.full) + '</b>' + (time ? (b.s ? fmtT(b.s) + ' de estudo' : 'Sem estudo') : b.a + b.e ? b.a + (b.a === 1 ? ' acerto' : ' acertos') + '<br>' + b.e + (b.e === 1 ? ' erro' : ' erros') + '<br>' + pctTxt(b.a, b.e) + ' de acerto' : 'Sem respostas');
     tt.hidden = false;
     const cx = L + slot * (i + .5), w = tt.offsetWidth;
     tt.style.left = Math.max(0, cx + bw / 2 + 8 + w > W ? cx - bw / 2 - 8 - w : cx + bw / 2 + 8) + 'px';
-    tt.style.top = Math.max(0, Math.min(H - B - tt.offsetHeight, y(b.a + b.e) - 10)) + 'px';
+    tt.style.top = Math.max(0, Math.min(H - B - tt.offsetHeight, y(tot(b)) - 10)) + 'px';
   };
   hits.forEach(h => { h.onpointerenter = () => on(h); h.onclick = e => { e.stopPropagation(); on(h); }; h.onfocus = () => on(h); });
   box.onpointerleave = e => { if (e.pointerType === 'mouse') on(null); };
@@ -629,7 +659,8 @@ $('q').addEventListener('input', () => {
 const LS = 'fctrt1';
 function lsGet() { try { return JSON.parse(localStorage.getItem(LS) || 'null'); } catch (e) { return null; } }
 let lsT = null;
-function lsSave() { clearTimeout(lsT); lsT = setTimeout(() => { try { localStorage.setItem(LS, JSON.stringify({prog: S.prog, set: S.set, stats: S.stats, skip: S.skip})); } catch (e) {} }, 300); }
+function lsNow() { clearTimeout(lsT); if (!S.ready || !S.dirty) return; S.dirty = false; try { localStorage.setItem(LS, JSON.stringify({prog: S.prog, set: S.set, stats: S.stats, skip: S.skip})); } catch (e) {} }
+function lsSave() { S.dirty = true; clearTimeout(lsT); lsT = setTimeout(lsNow, 300); }
 const pending = {};
 function saveProg(cid, st) {
   lsSave();
@@ -656,7 +687,7 @@ function saveSet() { lsSave(); if (!db || !uid) return; clearTimeout(setT); setT
 function mergeStats(st) {
   for (const k in st) {
     const a = S.stats[k] || {r: 0, n: 0}, b = st[k] || {}, o = {r: Math.max(a.r || 0, b.r || 0), n: Math.max(a.n || 0, b.n || 0)};
-    for (const f of ['a', 'e', 'x']) { const v = Math.max(a[f] || 0, b[f] || 0); if (v) o[f] = v; }
+    for (const f of ['a', 'e', 'x', 's']) { const v = Math.max(a[f] || 0, b[f] || 0); if (v) o[f] = v; }
     if (a.d || b.d) { o.d = {}; for (const q of new Set([...Object.keys(a.d || {}), ...Object.keys(b.d || {})])) { const x = (a.d || {})[q] || [0, 0], y = (b.d || {})[q] || [0, 0]; o.d[q] = [Math.max(x[0], y[0]), Math.max(x[1], y[1])]; } }
     S.stats[k] = o;
   }
@@ -706,6 +737,7 @@ function snap() { try { window.claude?.hot?.snapshot(() => ({view: S.view === 's
 async function boot() {
   const saved = lsGet();
   if (saved) { S.prog = saved.prog || {}; S.set = {...S.set, ...(saved.set || {})}; S.stats = saved.stats || {}; S.skip = saved.skip || S.skip; }
+  S.ready = true;
   applySet();
   try {
     const files = await (await fetch('cards/index.json')).json();
